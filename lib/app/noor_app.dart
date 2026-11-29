@@ -4,6 +4,7 @@ import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../adventure/adventure_routes.dart';
 import '../challenges/arrangement.dart';
 import '../challenges/challenge_preview.dart';
 import '../challenges/debug_catalog.dart';
@@ -43,6 +44,9 @@ GoRouter createNoorRouter({
       loadCurriculum(enablePreview: enablePreview);
   final hasLearningTools =
       catalog != null || (showPreview && curriculum.isPreview);
+  final wudu = showPreview && pilot == null && catalog != null
+      ? approvedWudu(catalog, curriculum)
+      : null;
   var adultConfirmed = false;
 
   Arrangement? pilotActivity(GoRouterState state) {
@@ -224,8 +228,9 @@ GoRouter createNoorRouter({
             path: 'preview',
             redirect: (context, state) =>
                 showPreview && pilot == null ? null : '/',
-            builder: (context, state) => const PreviewScreen(),
+            builder: (context, state) => PreviewScreen(showWudu: wudu != null),
             routes: [
+              if (wudu != null) ...wuduAdventureRoutes(wudu, playtest: false),
               GoRoute(
                 path: 'challenges/:id',
                 redirect: (context, state) =>
@@ -249,14 +254,15 @@ GoRouter createNoorRouter({
 }
 
 class NoorApp extends StatelessWidget {
-  const NoorApp({super.key, required this.router});
+  const NoorApp({super.key, required this.router, this.title = 'نور'});
 
   final GoRouter router;
+  final String title;
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp.router(
-      title: 'نور',
+      title: title,
       locale: const Locale('ar'),
       supportedLocales: const [Locale('ar')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

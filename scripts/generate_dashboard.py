@@ -34,6 +34,18 @@ VIEWS = (
 # Publish individually reviewed evidence. Future assets require an explicit addition.
 PUBLIC_FILES = {
     "docs/product.md", "docs/architecture.md", "docs/curriculum/README.md",
+    "docs/design/noor-v0.2.md", "docs/design/roadmap.md", "docs/qa/spec-006/006-01.md",
+    "docs/qa/spec-006/courtyard.png", "docs/qa/spec-006/splash.png",
+    "docs/qa/spec-006/006-02.md", "docs/qa/spec-006/discovery-rinse.png",
+    "docs/qa/spec-006/discovery-wipe.png", "docs/qa/spec-006/discovery-water.png",
+    "docs/qa/spec-006/006-03.md", "docs/qa/spec-006/challenge-assist.png",
+    "docs/qa/spec-006/006-04.md", "docs/qa/spec-006/worship-map-initial.png",
+    "docs/qa/spec-006/worship-map-completed.png",
+    "docs/qa/spec-006/006-05.md", "docs/qa/spec-006/wudu-treasure.png",
+    "docs/qa/spec-006/wudu-treasure-map.png",
+    "docs/qa/spec-006/006-06.md", "docs/qa/spec-006/owner-acceptance.md",
+    "docs/qa/spec-006/playtest-map.png",
+    "docs/qa/spec-006/playtest-treasure.png", "docs/qa/spec-006/playtest-portrait.png",
     "docs/curriculum/roadmap.md", "docs/curriculum/season-one.json",
     "docs/curriculum/releases.json", "docs/mission-control/deployment.md",
     "docs/curriculum/pack-schema.md", "docs/curriculum/starter-release.md",
@@ -45,7 +57,7 @@ PUBLIC_FILES = {
     "test/goldens/noor-expressions.png", "test/goldens/world-environments.png",
 }
 for phase, folder in enumerate(("foundation", "learning-worlds", "game-engine",
-                                "content-and-rewards", "release-and-playtest"), 1):
+                                "content-and-rewards", "release-and-playtest", "adventure"), 1):
     for name in ("spec", "plan", "tasks"):
         PUBLIC_FILES.add(f"specs/{phase:03d}-{folder}/{name}.md")
 for name in (
@@ -202,7 +214,20 @@ class Dashboard:
         all_tasks = [task for phase in self.progress["phases"] for task in phase["tasks"]]
         done = sum(task["status"] == "done" for task in all_tasks)
         active = [task["id"] for task in all_tasks if task["status"] in {"doing", "review"}]
-        overview = metrics([
+        baseline = self.progress.get("releaseBaseline")
+        redesign = self.progress.get("redesignMilestone")
+        milestones = ""
+        if baseline and redesign:
+            release_link = self.link(baseline["evidence"], baseline["label"])
+            direction_link = self.link(redesign["direction"], redesign["label"])
+            milestones = (
+                '<div class="columns">'
+                f'<article><h3>Release baseline</h3><div>{release_link} · '
+                f'<code>{escape(baseline["commit"])}</code></div></article>'
+                f'<article><h3>Redesign milestone</h3><div>{direction_link}</div></article>'
+                '</div>'
+            )
+        overview = milestones + metrics([
             ("Verified tasks", f"{done}/{len(all_tasks)}"),
             ("Active tasks", ", ".join(active) or "None"),
             ("Blocked tasks", count(sum(task["status"] == "blocked" for task in all_tasks))),
@@ -363,7 +388,9 @@ class Dashboard:
         if preview_link:
             view_links += '<a href="previews/season-one/">Season One branch preview</a>'
         docs = (("docs/product.md", "Product"), ("docs/architecture.md", "Architecture"),
-                ("docs/curriculum/roadmap.md", "Authoring roadmap"), ("docs/mission-control/deployment.md", "Deployment"))
+                ("docs/design/roadmap.md", "Product roadmap"),
+                ("docs/curriculum/roadmap.md", "Authoring roadmap"),
+                ("docs/mission-control/deployment.md", "Deployment"))
         doc_links = " · ".join(self.link(path, label) for path, label in docs if self.exists(path))
         page = "".join(section(key, title, content) for (key, title), content in zip(VIEWS, sections))
         return f"""<!doctype html>

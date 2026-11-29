@@ -309,9 +309,11 @@
         {
           "id": "005-04",
           "title": "Run supervised child playtest and record observations",
-          "status": "review",
-          "evidence": ["docs/qa/spec-005/005-04-owner-playtest.md"],
-          "note": "Separate owner milestone. Anonymized observation guide prepared. No child observations collected.",
+          "status": "done",
+          "evidence": [
+            "docs/qa/spec-005/005-04-owner-playtest.md"
+          ],
+          "note": "The owner reported that the child skipped reading, rushed toward calls to action and prioritized interaction. The findings informed the v0.2 redesign.",
           "priority": "P0"
         },
         {
@@ -331,6 +333,97 @@
           "priority": "P0"
         }
       ]
+    },
+    {
+      "id": "006",
+      "name": "Play First adventure",
+      "spec": "specs/006-adventure/spec.md",
+      "plan": "specs/006-adventure/plan.md",
+      "tasks": [
+        {
+          "id": "006-01",
+          "title": "Interactive visual prototype",
+          "status": "done",
+          "evidence": [
+            "docs/qa/spec-006/006-01.md",
+            "docs/qa/spec-006/courtyard.png",
+            "docs/qa/spec-006/splash.png"
+          ],
+          "note": "W06 courtyard drag, tap and replay verified in a landscape Android emulator and focused Flutter tests.",
+          "priority": "P0"
+        },
+        {
+          "id": "006-02",
+          "title": "Discover and learn interactions",
+          "status": "done",
+          "evidence": [
+            "docs/qa/spec-006/006-02.md",
+            "docs/qa/spec-006/discovery-rinse.png",
+            "docs/qa/spec-006/discovery-wipe.png",
+            "docs/qa/spec-006/discovery-water.png"
+          ],
+          "note": "Seven guided stops cover W06.K1–K3. Verified progression, accessible tap play, reduced motion and preview isolation. Tablet emulator captures show the connected gameplay.",
+          "priority": "P0"
+        },
+        {
+          "id": "006-03",
+          "title": "Independent challenge and progress integration",
+          "status": "done",
+          "evidence": [
+            "docs/qa/spec-006/006-03.md",
+            "docs/qa/spec-006/challenge-assist.png"
+          ],
+          "note": "W06.E01 ordering supports drag, tap, assisted retry, compatible restore and replay. SQLite verification confirmed one preview completion and zero approved writes.",
+          "priority": "P0"
+        },
+        {
+          "id": "006-04",
+          "title": "Adventure map and mission navigation",
+          "status": "done",
+          "evidence": [
+            "docs/qa/spec-006/006-04.md",
+            "docs/qa/spec-006/worship-map-initial.png",
+            "docs/qa/spec-006/worship-map-completed.png"
+          ],
+          "note": "The Worship map connects discovery, challenge and replay. Saved preview progress distinguishes assisted and independent completion. Verified at 2× portrait text and with Android emulator captures.",
+          "priority": "P0"
+        },
+        {
+          "id": "006-05",
+          "title": "Treasures, audio and game feel",
+          "status": "done",
+          "evidence": [
+            "docs/qa/spec-006/006-05.md",
+            "docs/qa/spec-006/wudu-treasure.png",
+            "docs/qa/spec-006/wudu-treasure-map.png"
+          ],
+          "note": "The W06 chest saves one preview gem, and the map and collection restore it. Added local motion and seven non-musical cues with reduced-motion and sound controls.",
+          "priority": "P0"
+        },
+        {
+          "id": "006-06",
+          "title": "Integrated vertical slice delivery",
+          "status": "done",
+          "evidence": [
+            "docs/qa/spec-006/006-06.md",
+            "docs/qa/spec-006/owner-acceptance.md",
+            "docs/qa/spec-006/playtest-map.png",
+            "docs/qa/spec-006/playtest-treasure.png",
+            "docs/qa/spec-006/playtest-portrait.png"
+          ],
+          "note": "Owner accepted the supervised playtest and SPEC-006. Offline emulator journey and 131 Flutter tests passed. Low-end physical performance and other unverified release criteria remain open.",
+          "priority": "P0"
+        }
+      ]
     }
-  ]
+  ],
+  "releaseBaseline": {
+    "label": "v0.1.1 · Android build 5",
+    "commit": "7e57c6b",
+    "evidence": "docs/qa/spec-005/005-05-branding.md"
+  },
+  "redesignMilestone": {
+    "label": "v0.2 · SPEC-006 accepted W06 vertical slice",
+    "direction": "docs/design/noor-v0.2.md"
+  }
 }
