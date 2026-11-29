@@ -19,6 +19,12 @@ require(adventurePlaytest == adventureEntrypoint && adventurePlaytest == (advent
     "Build the separate Noor adventure with scripts/build_adventure_playtest.sh."
 }
 
+val adventureAdultReview = providers.gradleProperty("noorAdventureAdultReview").orNull == "true"
+val adultAdventureMarker = Base64.getEncoder().encodeToString("NOOR_W05_ADULT_REVIEW=true".toByteArray())
+require(adventureAdultReview == (adultAdventureMarker in defines) && (!adventureAdultReview || adventurePlaytest)) {
+    "Build the separate Noor adult prototype with scripts/build_adventure_playtest.sh --adult-review."
+}
+
 android {
     namespace = "dev.noor.noor"
     compileSdk = flutter.compileSdkVersion
@@ -64,8 +70,9 @@ android {
         }
         release {
             if (adventurePlaytest) {
-                applicationIdSuffix = ".adventure"
-                manifestPlaceholders["noorAppLabel"] = "نور — المغامرة"
+                applicationIdSuffix = if (adventureAdultReview) ".adventure.review" else ".adventure"
+                manifestPlaceholders["noorAppLabel"] =
+                    if (adventureAdultReview) "نور — مراجعة المغامرة" else "نور — المغامرة"
                 signingConfig = signingConfigs.getByName("debug")
             } else {
                 signingConfig = signingConfigs.getByName("noorRelease")

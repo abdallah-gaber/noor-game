@@ -9,6 +9,7 @@ import '../progress/lesson_progress.dart';
 import '../progress/progress_store.dart';
 import '../progress/reward_store.dart';
 import '../settings/settings_controller.dart';
+import 'w05_content.dart';
 import 'worship_map_art.dart';
 import 'wudu_challenge.dart';
 import 'wudu_treasure.dart';
@@ -23,10 +24,12 @@ class WorshipAdventureMap extends ConsumerStatefulWidget {
     required this.onChallenge,
     required this.onTreasures,
     this.exitLabel = 'العودة إلى المعاينة',
+    this.onPartsReview,
   });
 
   final VoidCallback? onExit;
   final String exitLabel;
+  final VoidCallback? onPartsReview;
   final VoidCallback onDiscovery;
   final VoidCallback onChallenge;
   final VoidCallback onTreasures;
@@ -45,7 +48,11 @@ class _WorshipAdventureMapState extends ConsumerState<WorshipAdventureMap> {
     final progress = ref.watch(progressProvider(ProgressScope.preview));
     final completed =
         progress.asData?.value.records[mission]?.completed == true;
-    final rewards = completed
+    final partsCompleted =
+        widget.onPartsReview != null &&
+        progress.asData?.value.records[W05Content.progressId]?.completed ==
+            true;
+    final rewards = completed || partsCompleted
         ? ref.watch(previewRewardsProvider).asData?.value
         : null;
     final status = !completed
@@ -53,6 +60,14 @@ class _WorshipAdventureMapState extends ConsumerState<WorshipAdventureMap> {
         : rewards?.independentCompletions.contains(mission) == true
         ? 'أكملتها بنفسك'
         : rewards?.starsByLesson.containsKey(mission) == true
+        ? 'أكملتها مع نور'
+        : 'اكتملت المهمة';
+    final partsStatus = !partsCompleted
+        ? null
+        : rewards?.independentCompletions.contains(W05Content.progressId) ==
+              true
+        ? 'أكملتها بنفسك'
+        : rewards?.starsByLesson.containsKey(W05Content.progressId) == true
         ? 'أكملتها مع نور'
         : 'اكتملت المهمة';
     return Scaffold(
@@ -81,6 +96,7 @@ class _WorshipAdventureMapState extends ConsumerState<WorshipAdventureMap> {
                         completed: completed,
                         recommended: progress.hasValue && !completed,
                         status: status,
+                        partsStatus: partsStatus,
                         treasure: progress.value == null
                             ? WuduTreasureState.locked
                             : wuduTreasureState(progress.requireValue),
@@ -102,6 +118,7 @@ class _WorshipAdventureMapState extends ConsumerState<WorshipAdventureMap> {
     required bool completed,
     required bool recommended,
     required String? status,
+    required String? partsStatus,
     required WuduTreasureState treasure,
   }) {
     final w = size.width;
@@ -161,9 +178,17 @@ class _WorshipAdventureMapState extends ConsumerState<WorshipAdventureMap> {
           distant,
           WorshipLandmark.arcade,
           'رواق الفوانيس',
-          'غير متاح في المعاينة',
-          () => setState(() => _visited = 'رواق الفوانيس'),
-          icon: Icons.lock_outline_rounded,
+          widget.onPartsReview == null
+              ? 'غير متاح في المعاينة'
+              : 'افتح مراجعة البالغين',
+          widget.onPartsReview ??
+              () => setState(() => _visited = 'رواق الفوانيس'),
+          note: widget.onPartsReview == null
+              ? null
+              : partsStatus ?? 'مراجعة البالغين',
+          icon: widget.onPartsReview == null
+              ? Icons.lock_outline_rounded
+              : Icons.visibility_outlined,
         ),
         landmark(
           places.gate,

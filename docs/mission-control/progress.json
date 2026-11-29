@@ -441,15 +441,15 @@
             "docs/qa/spec-007/exemplars-map.png",
             "specs/007-four-worlds-adventure/mission-readiness.md"
           ],
-          "note": "Three navigable local maps, with 40 focused tests and offline Android captures. Readiness covers six approved foundations and nine pending candidates.",
+          "note": "Owner accepted 007-02. Three navigable local maps, offline Android captures and the mission-readiness inventory.",
           "priority": "P0"
         },
         {
           "id": "007-03",
           "title": "Discovery & Sorting",
-          "status": "todo",
-          "evidence": [],
-          "note": "Hands-on exploration and sorting.",
+          "status": "review",
+          "evidence": ["docs/qa/spec-007/007-03.md"],
+          "note": "W05 discovery and sorting verified in the isolated adult-review app. The exact presentation awaits owner review. The nine-candidate queue stays private.",
           "priority": "P0"
         },
         {

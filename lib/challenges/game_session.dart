@@ -21,13 +21,8 @@ class GamePlan {
       throw const FormatException('Expected unique challenge variant IDs');
     }
     if (allowAssistedRetries &&
-        (definitions.length != 1 ||
-            definitions.single is! Arrangement ||
-            (definitions.single as Arrangement).kind !=
-                ArrangementKind.ordering)) {
-      throw const FormatException(
-        'Assisted retry requires one ordering activity',
-      );
+        (definitions.length != 1 || definitions.single is! Arrangement)) {
+      throw const FormatException('Assisted retry requires one arrangement');
     }
   }
 

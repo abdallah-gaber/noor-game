@@ -14,11 +14,20 @@ Future<void> main() async {
       enabled && kReleaseMode && defaultTargetPlatform == TargetPlatform.android
       ? await loadBundledCatalog(rootBundle)
       : null;
+  const reviewBuild = bool.fromEnvironment('NOOR_W05_ADULT_REVIEW');
+  final adultReview =
+      reviewBuild &&
+      enabled &&
+      kReleaseMode &&
+      defaultTargetPlatform == TargetPlatform.android;
   runApp(
     ProviderScope(
       child: NoorApp(
-        title: 'نور — المغامرة',
-        router: createAdventurePlaytestRouter(catalog: catalog),
+        title: adultReview ? 'نور — مراجعة المغامرة' : 'نور — المغامرة',
+        router: createAdventurePlaytestRouter(
+          catalog: catalog,
+          adultReview: adultReview,
+        ),
       ),
     ),
   );

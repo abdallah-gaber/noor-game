@@ -48,6 +48,7 @@ PUBLIC_FILES = {
     "docs/qa/spec-006/playtest-treasure.png", "docs/qa/spec-006/playtest-portrait.png",
     "docs/qa/spec-007/007-01.md", "docs/qa/spec-007/world-explorer-phone.png",
     "docs/qa/spec-007/007-02.md", "docs/qa/spec-007/faith-map.png",
+    "docs/qa/spec-007/007-03.md",
     "docs/qa/spec-007/seerah-map.png", "docs/qa/spec-007/exemplars-map.png",
     "specs/007-four-worlds-adventure/mission-readiness.md",
     "specs/007-four-worlds-adventure/spec.md", "specs/007-four-worlds-adventure/plan.md",

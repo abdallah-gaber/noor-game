@@ -1,6 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+adult_review=false
+if [[ "${1:-}" == "--adult-review" && "$#" == 1 ]]; then
+  adult_review=true
+elif [[ "$#" != 0 ]]; then
+  printf 'Usage: %s [--adult-review]\n' "$0" >&2
+  exit 2
+fi
+
 repo="$(git -C "$(dirname "$0")" rev-parse --show-toplevel)"
 scratch="$(mktemp -d "${TMPDIR:-/tmp}/noor-adventure.XXXXXX")"
 trap 'rm -rf -- "$scratch"' EXIT
@@ -16,12 +24,20 @@ trap 'rm -rf -- "$scratch"' EXIT
 (
   cd "$scratch"
   flutter pub get --offline --enforce-lockfile
+  flutter_args=(--dart-define=NOOR_ADVENTURE_PLAYTEST=true --build-name=0.2.0 --build-number=4)
+  if "$adult_review"; then
+    flutter_args+=(--dart-define=NOOR_W05_ADULT_REVIEW=true)
+    export ORG_GRADLE_PROJECT_noorAdventureAdultReview=true
+  fi
   ORG_GRADLE_PROJECT_noorAdventurePlaytest=true flutter build apk \
     --release --no-pub --target lib/adventure_main.dart \
-    --dart-define=NOOR_ADVENTURE_PLAYTEST=true --build-name=0.2.0 --build-number=3
+    "${flutter_args[@]}"
 )
 
-output="$repo/build/playtest/noor-adventure-0.2.0-build3.apk"
+output="$repo/build/playtest/noor-adventure-0.2.0-build4.apk"
+if "$adult_review"; then
+  output="$repo/build/playtest/noor-adventure-adult-review-0.2.0-build4.apk"
+fi
 mkdir -p "$(dirname "$output")"
 install -m 644 "$scratch/build/app/outputs/flutter-apk/app-release.apk" "$output"
 printf '%s\n' "$output"

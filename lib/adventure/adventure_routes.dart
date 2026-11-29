@@ -3,7 +3,10 @@ import 'package:go_router/go_router.dart';
 
 import '../content/curriculum.dart';
 import '../content/packs/catalog.dart';
+import '../home/adult_review_screen.dart';
 import 'local_world_map.dart';
+import 'w05_content.dart';
+import 'w05_mission.dart';
 import 'world_explorer.dart';
 import 'worship_adventure_map.dart';
 import 'wudu_challenge.dart';
@@ -16,15 +19,40 @@ WuduDiscovery? approvedWudu(IntegratedCatalog catalog, Curriculum curriculum) {
   return lesson == null ? null : WuduDiscovery.fromApproved(catalog, lesson);
 }
 
-GoRouter createAdventurePlaytestRouter({required IntegratedCatalog? catalog}) {
+GoRouter createAdventurePlaytestRouter({
+  required IntegratedCatalog? catalog,
+  bool adultReview = false,
+}) {
   final discovery = catalog == null
       ? null
       : approvedWudu(catalog, catalog.toCurriculum());
+  final parts = !adultReview || catalog == null || discovery == null
+      ? null
+      : W05Content.fromApproved(catalog);
+  var adultConfirmed = false;
   return GoRouter(
-    initialLocation: '/',
+    initialLocation: adultReview ? '/adult-review' : '/',
+    redirect: (_, state) {
+      if (!adultReview) return null;
+      if (state.uri.path == '/adult-review') {
+        adultConfirmed = false;
+        return null;
+      }
+      return adultConfirmed ? null : '/adult-review';
+    },
     overridePlatformDefaultLocation: true,
     onException: (_, _, router) => router.go('/'),
     routes: [
+      if (adultReview)
+        GoRoute(
+          path: '/adult-review',
+          builder: (context, _) => AdultReviewScreen(
+            onConfirm: () {
+              adultConfirmed = true;
+              context.go('/');
+            },
+          ),
+        ),
       GoRoute(
         path: '/',
         builder: (context, _) => discovery == null
@@ -40,7 +68,11 @@ GoRouter createAdventurePlaytestRouter({required IntegratedCatalog? catalog}) {
               ),
         routes: [
           if (discovery != null) ...[
-            ...wuduAdventureRoutes(discovery, playtest: true),
+            ...wuduAdventureRoutes(
+              discovery,
+              playtest: true,
+              partsReview: parts,
+            ),
             for (final world in [
               WorldId.iman,
               WorldId.seerah,
@@ -68,6 +100,7 @@ GoRouter createAdventurePlaytestRouter({required IntegratedCatalog? catalog}) {
 List<GoRoute> wuduAdventureRoutes(
   WuduDiscovery discovery, {
   required bool playtest,
+  W05Content? partsReview,
 }) {
   final mapPath = playtest ? '/worship' : worshipMapPath;
   final discoveryPath = playtest ? '$mapPath/w06' : '/preview/adventure/w06';
@@ -77,6 +110,12 @@ List<GoRoute> wuduAdventureRoutes(
       location.substring(playtest ? mapPath.length + 1 : '/preview/'.length);
 
   final missionRoutes = [
+    if (playtest && partsReview != null)
+      GoRoute(
+        path: 'w05',
+        builder: (context, _) =>
+            W05Mission(content: partsReview, onExit: () => context.go(mapPath)),
+      ),
     GoRoute(
       path: missionRoutePath(treasurePath),
       builder: (context, _) => WuduTreasures(
@@ -109,6 +148,9 @@ List<GoRoute> wuduAdventureRoutes(
         onExit: () => context.go(playtest ? '/' : '/preview'),
         exitLabel: playtest ? 'إلى خريطة العوالم' : 'العودة إلى المعاينة',
         onTreasures: () => context.go(treasurePath),
+        onPartsReview: playtest && partsReview != null
+            ? () => context.go('$mapPath/w05')
+            : null,
         onDiscovery: () => context.go(discoveryPath),
         onChallenge: () => context.go(challengePath, extra: true),
       ),

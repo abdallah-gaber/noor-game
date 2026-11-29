@@ -15,3 +15,10 @@ Extend Noor's accepted storybook adventure across Faith, Worship, Seerah and Exe
 - Show three illustrated landmarks per new world. Each offers a short Arabic description and explicitly marks the future mission as unavailable. Keep all scenery fictional and free of depictions of prophets, companions or unseen matters.
 - Verify 48 logical pixel touch targets, screen-reader labels, enlarged text, portrait and tablet landscape layouts, reduced motion and the playtest-only routes.
 - Inventory 12–16 subsequent mission candidates using stable lesson and knowledge IDs. Separate exact-hash approved sources from pending candidates, with prayer readiness prioritized. Keep private authoring payloads local.
+
+## 007-03 acceptance
+
+- Build W05 at the Worship arcade, with illustrated free-order discovery of W05.K1–K3 and a separate sorting round graded by the exact approved W05.E01 definition. Offer drag and tap for both phases.
+- Save assisted and independent results and replay using existing adventure stores, keys scoped to W05, and the existing reward rules.
+- Keep the prototype in a separately installed adult-review build behind adult confirmation. Child adventure access requires separate approval of the exact presentation. Preserve the ordinary adventure and production routes.
+- Prepare exact presentation review items and a private queue for nine pending candidates using the existing corrected curriculum handoff, with the five priority lessons first.
