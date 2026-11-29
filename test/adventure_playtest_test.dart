@@ -7,6 +7,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:noor/adventure/adventure_routes.dart';
+import 'package:noor/adventure/decision_art.dart';
+import 'package:noor/adventure/decision_content.dart';
+import 'package:noor/adventure/decision_mission.dart';
 import 'package:noor/adventure/local_world_map.dart';
 import 'package:noor/adventure/s11_content.dart';
 import 'package:noor/adventure/s11_journey.dart';
@@ -21,6 +24,7 @@ import 'package:noor/audio/speech_service.dart';
 import 'package:noor/challenges/arrangement.dart';
 import 'package:noor/challenges/game_session.dart';
 import 'package:noor/challenges/game_store.dart';
+import 'package:noor/challenges/scored_question.dart';
 import 'package:noor/content/curriculum.dart';
 import 'package:noor/content/packs/bundled_catalog.dart';
 import 'package:noor/content/packs/catalog.dart';
@@ -86,6 +90,8 @@ void main() {
       '/worlds/ibadah',
       '/worship/w05',
       '/seerah/s11',
+      '/iman/i03',
+      '/exemplars/p10',
     ]) {
       router.go(path);
       await tester.pumpAndSettle();
@@ -104,6 +110,8 @@ void main() {
       '/worship',
       '/worship/w05',
       '/seerah/s11',
+      '/iman/i03',
+      '/exemplars/p10',
       '/iman',
       '/seerah',
       '/exemplars',
@@ -425,10 +433,6 @@ void main() {
     expect(find.byType(S11Journey), findsNothing);
     expect(storage.games.sessions, isEmpty);
     await _tap(tester, _adultConfirmation);
-    await _tap(tester, find.bySemanticsLabel(WorldId.exemplars.title));
-    await _tap(tester, find.bySemanticsLabel('المكتبة'));
-    expect(find.text('المهمّة غير متاحة بعد.'), findsOneWidget);
-
     final changed = (await tester.runAsync(
       () => _changedCatalog(catalog, 'seerah', 'S11.K3'),
     ))!;
@@ -570,6 +574,177 @@ void main() {
       await _tap(tester, find.text('إلى الخريطة'));
       expect(find.text('أكملتها بنفسك'), findsOneWidget);
       expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('I03 and P10 require adult confirmation and exact foundations', (
+    tester,
+  ) async {
+    final storage = _PlaytestStorage();
+    final router = await _launch(tester, catalog, storage, adultReview: true);
+    for (final path in ['/iman/i03', '/exemplars/p10']) {
+      router.go(path);
+      await tester.pumpAndSettle();
+      expect(find.byType(AdultReviewScreen), findsOneWidget);
+      expect(find.byType(DecisionMission), findsNothing);
+    }
+    for (final (world, record, path, landmark) in [
+      (WorldId.iman, 'I03.E01', '/iman/i03', 'حديقة الندى'),
+      (WorldId.exemplars, 'P10.K3', '/exemplars/p10', 'المكتبة'),
+    ]) {
+      final changed = (await tester.runAsync(
+        () => _changedCatalog(catalog, world.id, record),
+      ))!;
+      expect(DecisionContent.fromApproved(changed, world), isNull);
+      final other = await _restart(tester, changed, storage, adultReview: true);
+      await _tap(tester, _adultConfirmation);
+      await _tap(tester, find.bySemanticsLabel(world.title));
+      await _tap(tester, find.bySemanticsLabel(landmark));
+      expect(find.text('المهمّة غير متاحة بعد.'), findsOneWidget);
+      other.go(path);
+      await tester.pumpAndSettle();
+      expect(find.byType(DecisionMission), findsNothing);
+      expect(storage.games.sessions, isEmpty);
+    }
+  });
+
+  testWidgets(
+    'I03 shows ordinary help and restores an assisted round and independent replay',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1024, 680);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final content = DecisionContent.fromApproved(catalog, WorldId.iman)!;
+      final storage = _PlaytestStorage(
+        mission: content.progressId,
+        world: content.world,
+      );
+      await _launch(tester, catalog, storage, adultReview: true);
+      await _enterDecision(tester, content, 'حديقة الندى');
+      final movement = find.byWidgetPredicate(
+        (widget) =>
+            widget is CustomPaint &&
+            widget.painter is DecisionArt &&
+            (widget.painter! as DecisionArt).move == 1,
+      );
+      final firstGuide = content.guide.first;
+      await _tap(tester, find.text(firstGuide.options.last.label));
+      expect(find.text('فكّر في اختيارٍ آخر.'), findsOneWidget);
+      expect(movement, findsNothing);
+      await _completeDecisionGuide(tester, content);
+      final firstQuestion = storage.games.current.current! as ScoredQuestion;
+      final other = firstQuestion.options.firstWhere(
+        (option) => option.id != firstQuestion.correctOptionId,
+      );
+      await _tap(tester, find.text(other.label));
+      final first = storage.games.current;
+      expect(first.feedback?.correct, isFalse);
+      expect(first.feedback?.assisted, isFalse);
+      await _restart(tester, catalog, storage, adultReview: true);
+      await _enterDecision(tester, content, 'حديقة الندى');
+      await _completeDecisionGuide(tester, content);
+      expect(storage.games.current.id, first.id);
+      expect(storage.games.current.optionOrder, first.optionOrder);
+      expect(find.text('سنعود إلى هذا الاختيار.'), findsOneWidget);
+      await _tap(tester, find.text('هيا نكمل'));
+      for (var i = 0; i < 2; i++) {
+        expect(storage.games.current.usesAssistance, isFalse);
+        await _answerDecision(tester, storage.games.current);
+        await _tap(tester, find.text('هيا نكمل'));
+      }
+      expect(storage.games.current.current?.id, firstQuestion.id);
+      expect(storage.games.current.usesAssistance, isFalse);
+      await _tap(tester, find.text(other.label));
+      await _tap(tester, find.text('هيا نكمل'));
+      expect(storage.games.current.usesAssistance, isTrue);
+      expect(
+        tester
+            .widget<OutlinedButton>(
+              find.widgetWithText(OutlinedButton, other.label),
+            )
+            .onPressed,
+        isNull,
+      );
+      await _answerDecision(tester, storage.games.current);
+      expect(storage.games.current.feedback?.assisted, isTrue);
+      await _tap(tester, find.text('إنهاء التحدّي'));
+      expect(storage.games.rewards().independentCompletions, isEmpty);
+      expect(storage.games.rewards().xp, 10);
+      await _tap(tester, find.text('إلى الخريطة'));
+      expect(find.text('أكملتها مع نور'), findsOneWidget);
+      await _tap(tester, find.bySemanticsLabel('حديقة الندى'));
+      await _tap(tester, find.text('افتح التحدّي المحفوظ'));
+      await _tap(tester, find.text('أعد التحدّي'));
+      for (final step in [0, 1, 2]) {
+        await _answerDecision(tester, storage.games.current);
+        await _tap(tester, find.text(step == 2 ? 'إنهاء التحدّي' : 'هيا نكمل'));
+      }
+      expect(storage.games.rewards().independentCompletions, {
+        content.progressId,
+      });
+      expect(storage.games.rewards().xp, 10);
+      expect(storage.games.sessions, hasLength(2));
+      expect(storage.progress.approved.records, isEmpty);
+      await _tap(tester, find.text('إلى الخريطة'));
+      expect(find.text('أكملتها بنفسك'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'P10 uses approved kindness and recognition decisions at 2x reduced motion',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(390, 844);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final content = DecisionContent.fromApproved(catalog, WorldId.exemplars)!;
+      final storage = _PlaytestStorage(
+        mission: content.progressId,
+        world: content.world,
+      );
+      await _launch(tester, catalog, storage, adultReview: true);
+      await _enterDecision(tester, content, 'المكتبة');
+      expect(
+        tester
+            .widget<TweenAnimationBuilder<double>>(
+              find.byType(TweenAnimationBuilder<double>),
+            )
+            .duration,
+        Duration.zero,
+      );
+      expect(
+        tester
+            .getSize(find.widgetWithText(OutlinedButton, 'الرفق'))
+            .shortestSide,
+        greaterThanOrEqualTo(48),
+      );
+      await _completeDecisionGuide(tester, content);
+      for (final (index, id) in ['P10.Q01', 'P10.Q04', 'P10.Q07'].indexed) {
+        final current = storage.games.current;
+        expect(current.current?.id, id);
+        await _answerDecision(tester, current);
+        await _tap(
+          tester,
+          find.text(index == 2 ? 'إنهاء التحدّي' : 'هيا نكمل'),
+        );
+      }
+      expect(
+        storage.games.current.attempts.expand((item) => item.knowledgeIds),
+        ['P10.K1', 'P10.K2', 'P10.K3'],
+      );
+      expect(storage.progress.value.records.keys, [content.progressId]);
+      expect(storage.progress.approved.records, isEmpty);
+      expect(tester.takeException(), isNull);
+      await _tap(tester, find.text('إلى الخريطة'));
+      expect(find.text('أكملتها بنفسك'), findsOneWidget);
     },
   );
 
@@ -757,6 +932,48 @@ Future<IntegratedCatalog> _changedCatalog(
     for (final pack in catalog.packs.values)
       pack.id == changed.id ? changed : pack,
   ], approvals: ApprovalLedger.decodeTrusted(jsonEncode(ledger)));
+}
+
+Future<void> _enterDecision(
+  WidgetTester tester,
+  DecisionContent content,
+  String landmark,
+) async {
+  await _tap(tester, _adultConfirmation);
+  await _tap(tester, find.bySemanticsLabel(content.world.title));
+  await _tap(tester, find.bySemanticsLabel(landmark));
+  expect(find.byType(DecisionMission), findsOneWidget);
+  expect(find.textContaining('موقف معاصر متخيّل'), findsOneWidget);
+}
+
+Future<void> _completeDecisionGuide(
+  WidgetTester tester,
+  DecisionContent content,
+) async {
+  for (final (index, question) in content.guide.indexed) {
+    expect(find.text(question.prompt), findsOneWidget);
+    final answer = question.options.singleWhere(
+      (option) => option.id == question.correctOptionId,
+    );
+    await _tap(tester, find.text(answer.label));
+    expect(find.text(question.explanation), findsOneWidget);
+    if (index == 0) expect(find.text('وُضع الكتاب في مكانه.'), findsOneWidget);
+    await _tap(
+      tester,
+      find.text(
+        index + 1 == content.guide.length ? 'إلى تحدّي الاختيار' : 'اختيار آخر',
+      ),
+    );
+  }
+}
+
+Future<void> _answerDecision(WidgetTester tester, GameSession round) async {
+  final question = round.current! as ScoredQuestion;
+  final answer = question.options.singleWhere(
+    (option) => option.id == question.correctOptionId,
+  );
+  await _tap(tester, find.text(answer.label));
+  expect(find.text(question.explanation), findsOneWidget);
 }
 
 Future<void> _tap(WidgetTester tester, Finder target) async {

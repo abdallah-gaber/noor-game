@@ -28,3 +28,10 @@ Extend Noor's accepted storybook adventure across Faith, Worship, Seerah and Exe
 - Open S11 from the Seerah oasis in the adult-review build. Reveal the exact three knowledge fragments through unordered interaction with illustrated, explicitly fictional scenery. Use symbols without depicting historical people or implying a historical itinerary.
 - Use the exact S11.E01 matching activity for a separate assessment of K1 and K2. Support tap and drag, accessible feedback, saved rounds, assisted and independent results, replay, earned rewards and map completion.
 - Keep P10 as a separate design checkpoint because the approved lesson has no matching definition. Keep the S11 and W05 presentation requests alongside each other for the consolidated private review.
+
+## 007-05 acceptance
+
+- Connect I03 to Faith's dew garden and P10 to the Exemplars library in the isolated adult-review build.
+- Use exact approved decisions and feedback. Show only ordinary, fictional object motion in guided scenes. Keep devotional decisions text-only and historical people off screen.
+- Assess each of the three knowledge objectives with approved questions in an independent round. Persist assisted and independent outcomes, replay and map completion.
+- Preserve W05 and S11 review request digests and assemble four private decision packets with exact records, sources and captures.

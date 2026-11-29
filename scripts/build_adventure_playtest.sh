@@ -24,7 +24,7 @@ trap 'rm -rf -- "$scratch"' EXIT
 (
   cd "$scratch"
   flutter pub get --offline --enforce-lockfile
-  flutter_args=(--dart-define=NOOR_ADVENTURE_PLAYTEST=true --build-name=0.2.0 --build-number=5)
+  flutter_args=(--dart-define=NOOR_ADVENTURE_PLAYTEST=true --build-name=0.2.0 --build-number=6)
   if "$adult_review"; then
     flutter_args+=(--dart-define=NOOR_ADVENTURE_ADULT_REVIEW=true)
     export ORG_GRADLE_PROJECT_noorAdventureAdultReview=true
@@ -34,9 +34,9 @@ trap 'rm -rf -- "$scratch"' EXIT
     "${flutter_args[@]}"
 )
 
-output="$repo/build/playtest/noor-adventure-0.2.0-build5.apk"
+output="$repo/build/playtest/noor-adventure-0.2.0-build6.apk"
 if "$adult_review"; then
-  output="$repo/build/playtest/noor-adventure-adult-review-0.2.0-build5.apk"
+  output="$repo/build/playtest/noor-adventure-adult-review-0.2.0-build6.apk"
 fi
 mkdir -p "$(dirname "$output")"
 install -m 644 "$scratch/build/app/outputs/flutter-apk/app-release.apk" "$output"

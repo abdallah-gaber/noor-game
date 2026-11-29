@@ -457,15 +457,15 @@
           "title": "Story Journey",
           "status": "review",
           "evidence": ["docs/qa/spec-007/007-04.md"],
-          "note": "S11 Story Journey verified in the adult-review app. Exact presentation queued with W05. P10 needs a separate assessment design.",
+          "note": "Owner accepted S11 engineering. Scientific review remains pending and S11 stays adult-review only.",
           "priority": "P0"
         },
         {
           "id": "007-05",
           "title": "Situations & Decisions",
-          "status": "todo",
-          "evidence": [],
-          "note": "Decisions with contextual feedback.",
+          "status": "review",
+          "evidence": ["docs/qa/spec-007/007-05.md"],
+          "note": "I03 and P10 decision missions verified in the adult-review app. The private batch holds exact requests for all four review-only missions.",
           "priority": "P0"
         },
         {

@@ -21,8 +21,11 @@ class GamePlan {
       throw const FormatException('Expected unique challenge variant IDs');
     }
     if (allowAssistedRetries &&
-        (definitions.length != 1 || definitions.single is! Arrangement)) {
-      throw const FormatException('Assisted retry requires one arrangement');
+        !(definitions.length == 1 && definitions.single is Arrangement) &&
+        !definitions.every((item) => item is ScoredQuestion)) {
+      throw const FormatException(
+        'Assisted retry requires one arrangement or scored questions',
+      );
     }
   }
 
@@ -32,11 +35,19 @@ class GamePlan {
   final Map<String, ChallengeDefinition> definitions;
 
   late final String compatibility = allowAssistedRetries
-      ? jsonEncode([
-          3,
-          contentVersion,
-          (definitions.values.single as Arrangement).toJson(),
-        ])
+      ? switch (definitions.values.first) {
+          Arrangement arrangement => jsonEncode([
+            3,
+            contentVersion,
+            arrangement.toJson(),
+          ]),
+          _ => jsonEncode([
+            4,
+            contentVersion,
+            for (final item in definitions.values)
+              (item as ScoredQuestion).toJson(),
+          ]),
+        }
       : compatibleDefinitionDigest != null
       ? jsonEncode([2, contentVersion, compatibleDefinitionDigest])
       : jsonEncode([
@@ -129,7 +140,17 @@ class GameSession {
 
   /// Prior to assistance the player gets two full, unprompted submissions.
   bool get usesAssistance =>
-      plan.allowAssistedRetries && !finished && cursor >= 2;
+      plan.allowAssistedRetries &&
+      !finished &&
+      attempts
+              .take(cursor)
+              .where(
+                (attempt) =>
+                    attempt.variantId == current!.id &&
+                    attempt.correct == false,
+              )
+              .length >=
+          2;
 
   List<String>? get assistedOrder {
     final definition = current;

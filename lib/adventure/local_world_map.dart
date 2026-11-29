@@ -9,7 +9,6 @@ import '../progress/lesson_progress.dart';
 import '../progress/progress_store.dart';
 import '../progress/reward_store.dart';
 import 'local_world_art.dart';
-import 's11_content.dart';
 
 const _parchment = Color(0xFFFFE9BC);
 const _unavailable = 'غير متاح بعد';
@@ -20,18 +19,20 @@ class LocalWorldMap extends ConsumerWidget {
     super.key,
     required this.world,
     required this.onExit,
-    this.onStoryReview,
+    this.reviewMission,
   });
 
   final WorldId world;
   final VoidCallback onExit;
-  final VoidCallback? onStoryReview;
+  final ({LocalLandmark landmark, String progressId, VoidCallback onOpen})?
+  reviewMission;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    String? storyStatus;
-    if (onStoryReview != null) {
-      const mission = S11Content.progressId;
+    String? reviewStatus;
+    final review = reviewMission;
+    if (review != null) {
+      final mission = review.progressId;
       final completed =
           ref
               .watch(progressProvider(ProgressScope.preview))
@@ -43,7 +44,7 @@ class LocalWorldMap extends ConsumerWidget {
       final rewards = completed
           ? ref.watch(previewRewardsProvider).asData?.value
           : null;
-      storyStatus = !completed
+      reviewStatus = !completed
           ? 'مراجعة البالغين'
           : rewards?.independentCompletions.contains(mission) == true
           ? 'أكملتها بنفسك'
@@ -216,12 +217,11 @@ class LocalWorldMap extends ConsumerWidget {
                                       landmark: entry,
                                       ink: ink,
                                       artWidth: artWidth,
-                                      onStory: entry.$1 == LocalLandmark.oasis
-                                          ? onStoryReview
+                                      onReview: entry.$1 == review?.landmark
+                                          ? review?.onOpen
                                           : null,
-                                      storyStatus:
-                                          entry.$1 == LocalLandmark.oasis
-                                          ? storyStatus
+                                      reviewStatus: entry.$1 == review?.landmark
+                                          ? reviewStatus
                                           : null,
                                     ),
                                   ),
@@ -247,15 +247,15 @@ class _LandmarkSign extends StatelessWidget {
     required this.landmark,
     required this.ink,
     required this.artWidth,
-    required this.onStory,
-    required this.storyStatus,
+    required this.onReview,
+    required this.reviewStatus,
   });
 
   final (LocalLandmark, String, String) landmark;
   final Color ink;
   final double artWidth;
-  final VoidCallback? onStory;
-  final String? storyStatus;
+  final VoidCallback? onReview;
+  final String? reviewStatus;
 
   @override
   Widget build(BuildContext context) {
@@ -294,12 +294,12 @@ class _LandmarkSign extends StatelessWidget {
       ),
     );
 
-    final onTap = onStory ?? inspect;
+    final onTap = onReview ?? inspect;
     return Semantics(
       button: true,
       label: label,
-      value: storyStatus ?? _unavailable,
-      hint: onStory == null ? 'اعرض وصف المكان' : 'افتح مراجعة البالغين',
+      value: reviewStatus ?? _unavailable,
+      hint: onReview == null ? 'اعرض وصف المكان' : 'افتح مراجعة البالغين',
       onTap: onTap,
       child: Material(
         type: MaterialType.transparency,
@@ -345,7 +345,7 @@ class _LandmarkSign extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(
-                            onStory == null
+                            onReview == null
                                 ? Icons.lock_outline_rounded
                                 : Icons.visibility_outlined,
                             size: 13,
@@ -354,7 +354,7 @@ class _LandmarkSign extends StatelessWidget {
                           const SizedBox(width: 4),
                           Flexible(
                             child: Text(
-                              storyStatus ?? _unavailable,
+                              reviewStatus ?? _unavailable,
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 color: ink,

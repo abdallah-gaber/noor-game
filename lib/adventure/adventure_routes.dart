@@ -4,6 +4,9 @@ import 'package:go_router/go_router.dart';
 import '../content/curriculum.dart';
 import '../content/packs/catalog.dart';
 import '../home/adult_review_screen.dart';
+import 'decision_content.dart';
+import 'decision_mission.dart';
+import 'local_world_art.dart';
 import 'local_world_map.dart';
 import 's11_content.dart';
 import 's11_journey.dart';
@@ -34,6 +37,11 @@ GoRouter createAdventurePlaytestRouter({
   final story = !adultReview || catalog == null || discovery == null
       ? null
       : S11Content.fromApproved(catalog);
+  final decisions = {
+    if (adultReview && catalog != null && discovery != null)
+      for (final world in [WorldId.iman, WorldId.exemplars])
+        world: ?DecisionContent.fromApproved(catalog, world),
+  };
   var adultConfirmed = false;
   return GoRouter(
     initialLocation: adultReview ? '/adult-review' : '/',
@@ -89,9 +97,23 @@ GoRouter createAdventurePlaytestRouter({
                   final map = LocalWorldMap(
                     world: world,
                     onExit: () => context.go('/'),
-                    onStoryReview: world == WorldId.seerah && story != null
-                        ? () => context.go('/seerah/s11')
-                        : null,
+                    reviewMission: switch ((world, decisions[world])) {
+                      (WorldId.seerah, _) when story != null => (
+                        landmark: LocalLandmark.oasis,
+                        progressId: S11Content.progressId,
+                        onOpen: () => context.go('/seerah/s11'),
+                      ),
+                      (_, final content?) => (
+                        landmark: world == WorldId.iman
+                            ? LocalLandmark.garden
+                            : LocalLandmark.library,
+                        progressId: content.progressId,
+                        onOpen: () => context.go(
+                          '/${world.id}/${content.id.toLowerCase()}',
+                        ),
+                      ),
+                      _ => null,
+                    },
                   );
                   return MediaQuery.disableAnimationsOf(context)
                       ? NoTransitionPage(key: state.pageKey, child: map)
@@ -104,6 +126,14 @@ GoRouter createAdventurePlaytestRouter({
                       builder: (context, _) => S11Journey(
                         content: story,
                         onExit: () => context.go('/seerah'),
+                      ),
+                    ),
+                  if (decisions[world] case final content?)
+                    GoRoute(
+                      path: content.id.toLowerCase(),
+                      builder: (context, _) => DecisionMission(
+                        content: content,
+                        onExit: () => context.go('/${world.id}'),
                       ),
                     ),
                 ],
