@@ -406,11 +406,12 @@
           "status": "done",
           "evidence": [
             "docs/qa/spec-006/006-06.md",
+            "docs/qa/spec-006/owner-acceptance.md",
             "docs/qa/spec-006/playtest-map.png",
             "docs/qa/spec-006/playtest-treasure.png",
             "docs/qa/spec-006/playtest-portrait.png"
           ],
-          "note": "Separate Android APK installed alongside Noor on the owner tablet. Offline emulator journey and 131 Flutter tests passed. Supervised child playtest, owner review and low-end hardware checks are pending.",
+          "note": "Owner accepted the supervised playtest and SPEC-006. Offline emulator journey and 131 Flutter tests passed. Low-end physical performance and other unverified release criteria remain open.",
           "priority": "P0"
         }
       ]
@@ -422,7 +423,7 @@
     "evidence": "docs/qa/spec-005/005-05-branding.md"
   },
   "redesignMilestone": {
-    "label": "v0.2 · SPEC-006 W06 vertical slice",
+    "label": "v0.2 · SPEC-006 accepted W06 vertical slice",
     "direction": "docs/design/noor-v0.2.md"
   }
 }

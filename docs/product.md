@@ -6,6 +6,8 @@ Noor is a tablet-first, offline Arabic Islamic learning game for ages 6–8. Use
 
 The weekend release is a playable pilot with a minimum of four approved micro-lessons, one per world. The owner provisionally accepted the initial 12-lesson outline for authoring. Every production record still requires its own source review, validation and final approval. [Curriculum roadmap](curriculum/roadmap.md)
 
+Product milestone targets, subject to incremental owner approval, are in the [product roadmap](design/roadmap.md). They do not replace content approval or device release gates.
+
 Season One targets 60 micro-lessons, 180+ knowledge units and 600+ reviewed question variants. Aim for roughly 30 days of optional, engaging play at 15–30 minutes per day, including replay and review. Verify engagement through supervised playtests.
 
 ## Play loop

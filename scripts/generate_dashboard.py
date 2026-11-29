@@ -34,7 +34,7 @@ VIEWS = (
 # Publish individually reviewed evidence. Future assets require an explicit addition.
 PUBLIC_FILES = {
     "docs/product.md", "docs/architecture.md", "docs/curriculum/README.md",
-    "docs/design/noor-v0.2.md", "docs/qa/spec-006/006-01.md",
+    "docs/design/noor-v0.2.md", "docs/design/roadmap.md", "docs/qa/spec-006/006-01.md",
     "docs/qa/spec-006/courtyard.png", "docs/qa/spec-006/splash.png",
     "docs/qa/spec-006/006-02.md", "docs/qa/spec-006/discovery-rinse.png",
     "docs/qa/spec-006/discovery-wipe.png", "docs/qa/spec-006/discovery-water.png",
@@ -43,7 +43,8 @@ PUBLIC_FILES = {
     "docs/qa/spec-006/worship-map-completed.png",
     "docs/qa/spec-006/006-05.md", "docs/qa/spec-006/wudu-treasure.png",
     "docs/qa/spec-006/wudu-treasure-map.png",
-    "docs/qa/spec-006/006-06.md", "docs/qa/spec-006/playtest-map.png",
+    "docs/qa/spec-006/006-06.md", "docs/qa/spec-006/owner-acceptance.md",
+    "docs/qa/spec-006/playtest-map.png",
     "docs/qa/spec-006/playtest-treasure.png", "docs/qa/spec-006/playtest-portrait.png",
     "docs/curriculum/roadmap.md", "docs/curriculum/season-one.json",
     "docs/curriculum/releases.json", "docs/mission-control/deployment.md",
@@ -387,7 +388,9 @@ class Dashboard:
         if preview_link:
             view_links += '<a href="previews/season-one/">Season One branch preview</a>'
         docs = (("docs/product.md", "Product"), ("docs/architecture.md", "Architecture"),
-                ("docs/curriculum/roadmap.md", "Authoring roadmap"), ("docs/mission-control/deployment.md", "Deployment"))
+                ("docs/design/roadmap.md", "Product roadmap"),
+                ("docs/curriculum/roadmap.md", "Authoring roadmap"),
+                ("docs/mission-control/deployment.md", "Deployment"))
         doc_links = " · ".join(self.link(path, label) for path, label in docs if self.exists(path))
         page = "".join(section(key, title, content) for (key, title), content in zip(VIEWS, sections))
         return f"""<!doctype html>
