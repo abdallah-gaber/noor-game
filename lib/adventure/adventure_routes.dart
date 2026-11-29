@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../content/curriculum.dart';
 import '../content/packs/catalog.dart';
+import 'local_world_map.dart';
 import 'world_explorer.dart';
 import 'worship_adventure_map.dart';
 import 'wudu_challenge.dart';
@@ -32,10 +33,33 @@ GoRouter createAdventurePlaytestRouter({required IntegratedCatalog? catalog}) {
                   child: Center(child: Text('مغامرة الوضوء غير متاحة الآن.')),
                 ),
               )
-            : WorldExplorer(onWorship: () => context.go('/worship')),
-        routes: discovery == null
-            ? []
-            : wuduAdventureRoutes(discovery, playtest: true),
+            : WorldExplorer(
+                onWorld: (world) => context.go(
+                  world == WorldId.ibadah ? '/worship' : '/${world.id}',
+                ),
+              ),
+        routes: [
+          if (discovery != null) ...[
+            ...wuduAdventureRoutes(discovery, playtest: true),
+            for (final world in [
+              WorldId.iman,
+              WorldId.seerah,
+              WorldId.exemplars,
+            ])
+              GoRoute(
+                path: world.id,
+                pageBuilder: (context, state) {
+                  final map = LocalWorldMap(
+                    world: world,
+                    onExit: () => context.go('/'),
+                  );
+                  return MediaQuery.disableAnimationsOf(context)
+                      ? NoTransitionPage(key: state.pageKey, child: map)
+                      : MaterialPage(key: state.pageKey, child: map);
+                },
+              ),
+          ],
+        ],
       ),
     ],
   );

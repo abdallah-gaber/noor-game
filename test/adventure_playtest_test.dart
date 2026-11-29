@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:noor/adventure/adventure_routes.dart';
+import 'package:noor/adventure/local_world_map.dart';
 import 'package:noor/adventure/world_explorer.dart';
 import 'package:noor/adventure/worship_adventure_map.dart';
 import 'package:noor/adventure/wudu_discovery.dart';
@@ -32,6 +33,7 @@ final _explorer = find.byType(WorldExplorer);
 final _worship = find.bySemanticsLabel(WorldId.ibadah.title);
 final _backToExplorer = find.byTooltip('إلى خريطة العوالم');
 final _map = find.byType(WorshipAdventureMap);
+final _localMap = find.byType(LocalWorldMap);
 final _fountain = find.bySemanticsLabel('نافورة الوضوء');
 final _treasures = find.byTooltip('كنوزي');
 final _next = find.text('هيا نكمل');
@@ -89,13 +91,20 @@ void main() {
     );
     addTearDown(releaseRouter.dispose);
     await _restart(tester, catalog, storage, router: releaseRouter);
-    releaseRouter.go('/worship');
-    await tester.pumpAndSettle();
-    expect(releaseRouter.routeInformationProvider.value.uri.path, '/');
-    expect(_explorer, findsNothing);
-    expect(_map, findsNothing);
+    for (final path in ['/worship', '/iman', '/seerah', '/exemplars']) {
+      releaseRouter.go(path);
+      await tester.pumpAndSettle();
+      expect(releaseRouter.routeInformationProvider.value.uri.path, '/');
+      expect(_explorer, findsNothing);
+      expect(_map, findsNothing);
+      expect(_localMap, findsNothing);
+    }
 
-    await _restart(tester, null, storage);
+    final withoutCatalog = await _restart(tester, null, storage);
+    withoutCatalog.go('/seerah');
+    await tester.pumpAndSettle();
+    expect(withoutCatalog.routeInformationProvider.value.uri.path, '/');
+    expect(_localMap, findsNothing);
     expect(_explorer, findsNothing);
     expect(_map, findsNothing);
     expect(find.text('مغامرة الوضوء غير متاحة الآن.'), findsOneWidget);
@@ -104,7 +113,7 @@ void main() {
   });
 
   testWidgets(
-    'large-text landmarks and previews stay accessible on phones and tablets',
+    'large-text explorer and local maps stay accessible on phones and tablets',
     (tester) async {
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.resetDevicePixelRatio);
@@ -117,7 +126,13 @@ void main() {
         tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
       );
       tester.view.physicalSize = const Size(390, 844);
-      final router = await _launch(tester, catalog, _PlaytestStorage());
+      final storage = _PlaytestStorage();
+      final router = await _launch(tester, catalog, storage);
+      const maps = {
+        WorldId.iman: ['مرصد الجبل', 'حديقة الندى', 'جسر الوادي'],
+        WorldId.seerah: ['ممرّ الصخور', 'مفترق الدروب', 'عين الماء'],
+        WorldId.exemplars: ['البستان', 'المكتبة', 'ركن اللفائف'],
+      };
       for (final size in [
         const Size(320, 640),
         const Size(390, 844),
@@ -146,18 +161,59 @@ void main() {
           expect(landmark.hitTestable(), findsOneWidget);
           expect(
             tester.getSemantics(landmark).getSemanticsData().value,
-            world == WorldId.ibadah ? 'ابدأ الوضوء' : 'معاينة',
+            world == WorldId.ibadah ? 'ابدأ الوضوء' : 'استكشف',
           );
         }
-        for (final world in [WorldId.iman, WorldId.seerah, WorldId.exemplars]) {
+        for (final MapEntry(key: world, value: labels) in maps.entries) {
           await _tap(tester, find.bySemanticsLabel(world.title));
+          expect(tester.widget<LocalWorldMap>(_localMap).world, world);
           expect(
-            find.text('هذه معاينة. لا توجد مهمّة هنا بعد.'),
-            findsOneWidget,
+            router.routeInformationProvider.value.uri.path,
+            '/${world.id}',
           );
-          expect(router.routeInformationProvider.value.uri.path, '/');
+          expect(_explorer, findsNothing);
           expect(_map, findsNothing);
-          await _tap(tester, find.text('إلى الخريطة'));
+          expect(find.text('غير متاح بعد'), findsNWidgets(3));
+          expect(
+            tester.getSize(_backToExplorer).shortestSide,
+            greaterThanOrEqualTo(48),
+          );
+          expect(find.byType(NoorLantern), findsOneWidget);
+          expect(
+            find.descendant(
+              of: find.byType(NoorReaction),
+              matching: find.byType(AnimatedBuilder),
+            ),
+            findsNothing,
+          );
+          for (final label in labels) {
+            final landmark = find.bySemanticsLabel(label);
+            await tester.ensureVisible(landmark);
+            await tester.pumpAndSettle();
+            expect(
+              tester.getSize(landmark).shortestSide,
+              greaterThanOrEqualTo(48),
+            );
+            expect(
+              tester.getSemantics(landmark).getSemanticsData().value,
+              'غير متاح بعد',
+            );
+            await _tap(tester, landmark);
+            expect(find.text('المهمّة غير متاحة بعد.'), findsOneWidget);
+            expect(
+              router.routeInformationProvider.value.uri.path,
+              '/${world.id}',
+            );
+            await _tap(tester, find.text('إلى الخريطة'));
+          }
+          if (world == WorldId.seerah) {
+            await tester.binding.handlePopRoute();
+            await tester.pumpAndSettle();
+          } else {
+            await _tap(tester, _backToExplorer);
+          }
+          expect(_explorer, findsOneWidget);
+          expect(router.routeInformationProvider.value.uri.path, '/');
         }
         expect(tester.takeException(), isNull);
       }
@@ -174,6 +230,12 @@ void main() {
       await tester.pumpAndSettle();
       await _tap(tester, _backToExplorer);
       expect(scrollPosition.pixels, 110);
+      router.go('/iman/mission');
+      await tester.pumpAndSettle();
+      expect(router.routeInformationProvider.value.uri.path, '/');
+      expect(storage.games.sessions, isEmpty);
+      expect(storage.progress.value.records, isEmpty);
+      expect(storage.progress.approved.records, isEmpty);
     },
   );
 
@@ -357,7 +419,7 @@ Future<GoRouter> _launch(
   return router;
 }
 
-Future<void> _restart(
+Future<GoRouter> _restart(
   WidgetTester tester,
   IntegratedCatalog? catalog,
   _PlaytestStorage storage, {
@@ -365,7 +427,7 @@ Future<void> _restart(
 }) async {
   await tester.pumpWidget(const SizedBox.shrink());
   await tester.pumpAndSettle();
-  await _launch(tester, catalog, storage, router: router);
+  return _launch(tester, catalog, storage, router: router);
 }
 
 class _PlaytestStorage {

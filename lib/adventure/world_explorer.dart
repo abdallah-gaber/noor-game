@@ -17,9 +17,9 @@ const _parchment = Color(0xFFFFE5B3);
 const _pine = Color(0xFF263E35);
 
 class WorldExplorer extends ConsumerWidget {
-  const WorldExplorer({super.key, required this.onWorship});
+  const WorldExplorer({super.key, required this.onWorld});
 
-  final VoidCallback onWorship;
+  final ValueChanged<WorldId> onWorld;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -99,7 +99,6 @@ class WorldExplorer extends ConsumerWidget {
                         height: mapHeight,
                         width: width,
                         child: _map(
-                          context,
                           Size(width, mapHeight),
                           wide: wide,
                           status: status,
@@ -119,7 +118,6 @@ class WorldExplorer extends ConsumerWidget {
   }
 
   Widget _map(
-    BuildContext context,
     Size size, {
     required bool wide,
     required ({String label, IconData icon}) status,
@@ -166,54 +164,18 @@ class WorldExplorer extends ConsumerWidget {
               child: _ExplorerLandmark(
                 world: world,
                 artWidth: artWidth,
-                label: world == WorldId.ibadah ? status.label : 'معاينة',
+                label: world == WorldId.ibadah ? status.label : 'استكشف',
                 icon: world == WorldId.ibadah
                     ? status.icon
-                    : Icons.visibility_outlined,
+                    : Icons.explore_outlined,
                 gem: world == WorldId.ibadah && gem,
-                onPressed: world == WorldId.ibadah
-                    ? onWorship
-                    : () => _preview(context, world),
+                onPressed: () => onWorld(world),
               ),
             ),
         ],
       ),
     );
   }
-
-  Future<void> _preview(BuildContext context, WorldId world) =>
-      showDialog<void>(
-        context: context,
-        animationStyle: MediaQuery.disableAnimationsOf(context)
-            ? AnimationStyle.noAnimation
-            : null,
-        builder: (context) => AlertDialog(
-          backgroundColor: const Color(0xFFFFEBD0),
-          title: Text(world.title, style: const TextStyle(color: _pine)),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(
-                width: 155,
-                height: 112,
-                child: CustomPaint(painter: ExplorerLandmarkArt(world)),
-              ),
-              const Text(
-                'هذه معاينة. لا توجد مهمّة هنا بعد.',
-                style: TextStyle(color: _pine),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('إلى الخريطة'),
-            ),
-          ],
-          scrollable: true,
-        ),
-      );
 }
 
 class _ExplorerLandmark extends StatelessWidget {
@@ -253,7 +215,7 @@ class _ExplorerLandmark extends StatelessWidget {
       button: true,
       label: world.title,
       value: gem ? '$label، جوهرة القطرة' : label,
-      hint: available ? 'افتح خريطة الوضوء' : 'لا توجد مهمّة بعد',
+      hint: available ? 'افتح خريطة الوضوء' : 'افتح خريطة العالم',
       onTap: onPressed,
       child: Material(
         type: MaterialType.transparency,

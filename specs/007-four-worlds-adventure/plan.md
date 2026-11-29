@@ -11,4 +11,4 @@
 | 007-07 · Mission Expansion | Target 12–16 missions across the four worlds, subject to content approval. |
 | 007-08 · Integrated Adventure Delivery | Verify the connected playtest across content, progress, accessibility and devices. |
 
-Implement 007-01 only. Later checkpoints require their own acceptance checks and applicable scientific review.
+007-01 has owner acceptance. Implement 007-02 only, including the mission-readiness inventory. Later checkpoints require their own acceptance checks and applicable scientific review.

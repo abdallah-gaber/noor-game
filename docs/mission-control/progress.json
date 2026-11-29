@@ -427,15 +427,21 @@
           "title": "World Explorer",
           "status": "done",
           "evidence": ["docs/qa/spec-007/007-01.md", "docs/qa/spec-007/world-explorer-phone.png"],
-          "note": "Four illustrated regions, Worship recommendation and earned progress. Forty focused tests and an offline Android emulator smoke passed.",
+          "note": "Owner accepted 007-01. Four illustrated regions, Worship recommendation and earned progress verified offline.",
           "priority": "P0"
         },
         {
           "id": "007-02",
           "title": "World Identity & Maps",
-          "status": "todo",
-          "evidence": [],
-          "note": "Region identity and local maps.",
+          "status": "done",
+          "evidence": [
+            "docs/qa/spec-007/007-02.md",
+            "docs/qa/spec-007/faith-map.png",
+            "docs/qa/spec-007/seerah-map.png",
+            "docs/qa/spec-007/exemplars-map.png",
+            "specs/007-four-worlds-adventure/mission-readiness.md"
+          ],
+          "note": "Three navigable local maps, with 40 focused tests and offline Android captures. Readiness covers six approved foundations and nine pending candidates.",
           "priority": "P0"
         },
         {
