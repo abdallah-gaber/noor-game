@@ -415,6 +415,78 @@
           "priority": "P0"
         }
       ]
+    },
+    {
+      "id": "007",
+      "name": "Four Worlds Adventure",
+      "spec": "specs/007-four-worlds-adventure/spec.md",
+      "plan": "specs/007-four-worlds-adventure/plan.md",
+      "tasks": [
+        {
+          "id": "007-01",
+          "title": "World Explorer",
+          "status": "done",
+          "evidence": ["docs/qa/spec-007/007-01.md", "docs/qa/spec-007/world-explorer-phone.png"],
+          "note": "Four illustrated regions, Worship recommendation and earned progress. Forty focused tests and an offline Android emulator smoke passed.",
+          "priority": "P0"
+        },
+        {
+          "id": "007-02",
+          "title": "World Identity & Maps",
+          "status": "todo",
+          "evidence": [],
+          "note": "Region identity and local maps.",
+          "priority": "P0"
+        },
+        {
+          "id": "007-03",
+          "title": "Discovery & Sorting",
+          "status": "todo",
+          "evidence": [],
+          "note": "Hands-on exploration and sorting.",
+          "priority": "P0"
+        },
+        {
+          "id": "007-04",
+          "title": "Story Journey",
+          "status": "todo",
+          "evidence": [],
+          "note": "Story-led mission format.",
+          "priority": "P0"
+        },
+        {
+          "id": "007-05",
+          "title": "Situations & Decisions",
+          "status": "todo",
+          "evidence": [],
+          "note": "Decisions with contextual feedback.",
+          "priority": "P0"
+        },
+        {
+          "id": "007-06",
+          "title": "Worship Expansion",
+          "status": "todo",
+          "evidence": [],
+          "note": "Approved practical activities.",
+          "priority": "P0"
+        },
+        {
+          "id": "007-07",
+          "title": "Mission Expansion",
+          "status": "todo",
+          "evidence": [],
+          "note": "Target 12–16 missions, subject to content approval.",
+          "priority": "P0"
+        },
+        {
+          "id": "007-08",
+          "title": "Integrated Adventure Delivery",
+          "status": "todo",
+          "evidence": [],
+          "note": "Connected playtest verification.",
+          "priority": "P0"
+        }
+      ]
     }
   ],
   "releaseBaseline": {

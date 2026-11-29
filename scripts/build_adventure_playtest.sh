@@ -18,10 +18,10 @@ trap 'rm -rf -- "$scratch"' EXIT
   flutter pub get --offline --enforce-lockfile
   ORG_GRADLE_PROJECT_noorAdventurePlaytest=true flutter build apk \
     --release --no-pub --target lib/adventure_main.dart \
-    --dart-define=NOOR_ADVENTURE_PLAYTEST=true --build-name=0.2.0 --build-number=1
+    --dart-define=NOOR_ADVENTURE_PLAYTEST=true --build-name=0.2.0 --build-number=2
 )
 
-output="$repo/build/playtest/noor-adventure-0.2.0.apk"
+output="$repo/build/playtest/noor-adventure-0.2.0-build2.apk"
 mkdir -p "$(dirname "$output")"
 install -m 644 "$scratch/build/app/outputs/flutter-apk/app-release.apk" "$output"
 printf '%s\n' "$output"

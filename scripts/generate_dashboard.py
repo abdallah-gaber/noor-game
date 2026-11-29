@@ -46,6 +46,8 @@ PUBLIC_FILES = {
     "docs/qa/spec-006/006-06.md", "docs/qa/spec-006/owner-acceptance.md",
     "docs/qa/spec-006/playtest-map.png",
     "docs/qa/spec-006/playtest-treasure.png", "docs/qa/spec-006/playtest-portrait.png",
+    "docs/qa/spec-007/007-01.md", "docs/qa/spec-007/world-explorer-phone.png",
+    "specs/007-four-worlds-adventure/spec.md", "specs/007-four-worlds-adventure/plan.md",
     "docs/curriculum/roadmap.md", "docs/curriculum/season-one.json",
     "docs/curriculum/releases.json", "docs/mission-control/deployment.md",
     "docs/curriculum/pack-schema.md", "docs/curriculum/starter-release.md",

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:noor/adventure/adventure_routes.dart';
+import 'package:noor/adventure/world_explorer.dart';
 import 'package:noor/adventure/worship_adventure_map.dart';
 import 'package:noor/adventure/wudu_discovery.dart';
 import 'package:noor/adventure/wudu_treasure.dart';
@@ -17,6 +18,7 @@ import 'package:noor/challenges/game_store.dart';
 import 'package:noor/content/curriculum.dart';
 import 'package:noor/content/packs/bundled_catalog.dart';
 import 'package:noor/content/packs/catalog.dart';
+import 'package:noor/home/noor_lantern.dart';
 import 'package:noor/progress/lesson_progress.dart';
 import 'package:noor/progress/progress_store.dart';
 import 'package:noor/progress/reward_progress.dart';
@@ -26,6 +28,9 @@ import 'package:noor/settings/settings_store.dart';
 
 import 'progress_test_support.dart';
 
+final _explorer = find.byType(WorldExplorer);
+final _worship = find.bySemanticsLabel(WorldId.ibadah.title);
+final _backToExplorer = find.byTooltip('إلى خريطة العوالم');
 final _map = find.byType(WorshipAdventureMap);
 final _fountain = find.bySemanticsLabel('نافورة الوضوء');
 final _treasures = find.byTooltip('كنوزي');
@@ -38,19 +43,30 @@ void main() {
 
   setUpAll(() async => catalog = (await loadBundledCatalog(rootBundle))!);
 
-  testWidgets('playtest starts at the map and redirects outside routes', (
+  testWidgets('playtest opens the explorer, isolates routes and fails closed', (
     tester,
   ) async {
     final storage = _PlaytestStorage();
     tester.platformDispatcher.defaultRouteNameTestValue =
-        '/preview/adventure/w06/challenge';
+        '/worship/w06/challenge';
     addTearDown(tester.platformDispatcher.clearDefaultRouteNameTestValue);
     final router = await _launch(tester, catalog, storage);
-    expect(_map, findsOneWidget);
+    expect(_explorer, findsOneWidget);
+    expect(_map, findsNothing);
     expect(find.byTooltip('كتم الصوت'), findsOneWidget);
-    expect(find.byTooltip('العودة إلى المعاينة'), findsNothing);
+    expect(find.text('ابدأ الوضوء'), findsOneWidget);
+    expect(Directionality.of(tester.element(_worship)), TextDirection.rtl);
+    await _tap(tester, _worship);
+    expect(_map, findsOneWidget);
+    expect(router.routeInformationProvider.value.uri.path, '/worship');
     expect(find.text('ابدأ هنا'), findsOneWidget);
-    expect(Directionality.of(tester.element(_fountain)), TextDirection.rtl);
+    await _tap(tester, _backToExplorer);
+    expect(_explorer, findsOneWidget);
+
+    await _tap(tester, _worship);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(_explorer, findsOneWidget);
 
     for (final path in [
       '/preview',
@@ -62,16 +78,104 @@ void main() {
     ]) {
       router.go(path);
       await tester.pumpAndSettle();
-      expect(_map, findsOneWidget);
+      expect(_explorer, findsOneWidget);
       expect(router.routeInformationProvider.value.uri.path, '/');
     }
 
+    final releaseRouter = createNoorRouter(
+      initialLocation: '/',
+      enablePreview: false,
+      catalog: catalog,
+    );
+    addTearDown(releaseRouter.dispose);
+    await _restart(tester, catalog, storage, router: releaseRouter);
+    releaseRouter.go('/worship');
+    await tester.pumpAndSettle();
+    expect(releaseRouter.routeInformationProvider.value.uri.path, '/');
+    expect(_explorer, findsNothing);
+    expect(_map, findsNothing);
+
     await _restart(tester, null, storage);
+    expect(_explorer, findsNothing);
     expect(_map, findsNothing);
     expect(find.text('مغامرة الوضوء غير متاحة الآن.'), findsOneWidget);
     expect(storage.games.sessions, isEmpty);
     expect(storage.progress.value.records, isEmpty);
   });
+
+  testWidgets(
+    'large-text landmarks and previews stay accessible on phones and tablets',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      tester.view.physicalSize = const Size(390, 844);
+      final router = await _launch(tester, catalog, _PlaytestStorage());
+      for (final size in [
+        const Size(320, 640),
+        const Size(390, 844),
+        const Size(800, 1280),
+        const Size(1024, 768),
+        const Size(844, 390),
+      ]) {
+        tester.view.physicalSize = size;
+        await tester.pumpAndSettle();
+        expect(find.byType(NoorLantern), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byType(NoorReaction),
+            matching: find.byType(AnimatedBuilder),
+          ),
+          findsNothing,
+        );
+        for (final world in WorldId.values) {
+          final landmark = find.bySemanticsLabel(world.title);
+          await tester.ensureVisible(landmark);
+          await tester.pumpAndSettle();
+          expect(
+            tester.getSize(landmark).shortestSide,
+            greaterThanOrEqualTo(48),
+          );
+          expect(landmark.hitTestable(), findsOneWidget);
+          expect(
+            tester.getSemantics(landmark).getSemanticsData().value,
+            world == WorldId.ibadah ? 'ابدأ الوضوء' : 'معاينة',
+          );
+        }
+        for (final world in [WorldId.iman, WorldId.seerah, WorldId.exemplars]) {
+          await _tap(tester, find.bySemanticsLabel(world.title));
+          expect(
+            find.text('هذه معاينة. لا توجد مهمّة هنا بعد.'),
+            findsOneWidget,
+          );
+          expect(router.routeInformationProvider.value.uri.path, '/');
+          expect(_map, findsNothing);
+          await _tap(tester, find.text('إلى الخريطة'));
+        }
+        expect(tester.takeException(), isNull);
+      }
+      // A short landscape viewport scrolls. Returning restores its position.
+      final scrollPosition = tester
+          .state<ScrollableState>(
+            find.descendant(of: _explorer, matching: find.byType(Scrollable)),
+          )
+          .position;
+      scrollPosition.jumpTo(110);
+      await tester.pumpAndSettle();
+      expect(_worship.hitTestable(), findsOneWidget);
+      await tester.tap(_worship);
+      await tester.pumpAndSettle();
+      await _tap(tester, _backToExplorer);
+      expect(scrollPosition.pixels, 110);
+    },
+  );
 
   testWidgets(
     'W06 flows from discovery through saved assisted completion to independent replay',
@@ -93,6 +197,7 @@ void main() {
       await _launch(tester, catalog, storage);
 
       await _tap(tester, find.byTooltip('كتم الصوت'));
+      await _tap(tester, _worship);
       expect(storage.settings.preferences.effects, isFalse);
       await _tap(tester, _fountain);
       expect(_next, findsNothing);
@@ -144,6 +249,7 @@ void main() {
       );
       await _restart(tester, catalog, storage);
       expect(find.byTooltip('تشغيل الصوت'), findsOneWidget);
+      await _tap(tester, _worship);
       await _tap(tester, find.bySemanticsLabel('التحدّي'));
       expect(find.text('اقتربت! جرّب ترتيبًا آخر.'), findsOneWidget);
       expect(storage.games.current.optionOrder, firstRound.optionOrder);
@@ -170,8 +276,14 @@ void main() {
       expect(find.text('أكملتها مع نور'), findsOneWidget);
       expect(find.byType(WuduGem), findsOneWidget);
       expect(calls, isEmpty);
+      await _tap(tester, _backToExplorer);
+      expect(find.text('أكملتها مع نور'), findsOneWidget);
+      expect(find.byType(WuduGem), findsOneWidget);
 
       await _restart(tester, catalog, storage);
+      expect(find.text('أكملتها مع نور'), findsOneWidget);
+      expect(find.byType(WuduGem), findsOneWidget);
+      await _tap(tester, _worship);
       expect(find.byType(WuduGem), findsOneWidget);
       await _tap(tester, _treasures);
       expect(find.text('جوهرة القطرة'), findsOneWidget);
@@ -193,6 +305,9 @@ void main() {
       expect(storage.progress.approved.records, isEmpty);
       expect(storage.games.rewards().xp, 10);
       expect(storage.games.sessions, hasLength(2));
+      await _tap(tester, _backToExplorer);
+      expect(find.text('أكملتها بنفسك'), findsOneWidget);
+      expect(find.byType(WuduGem), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -220,10 +335,13 @@ Future<void> _submit(
 Future<GoRouter> _launch(
   WidgetTester tester,
   IntegratedCatalog? catalog,
-  _PlaytestStorage storage,
-) async {
-  final router = createAdventurePlaytestRouter(catalog: catalog);
-  addTearDown(router.dispose);
+  _PlaytestStorage storage, {
+  GoRouter? router,
+}) async {
+  if (router == null) {
+    router = createAdventurePlaytestRouter(catalog: catalog);
+    addTearDown(router.dispose);
+  }
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -242,11 +360,12 @@ Future<GoRouter> _launch(
 Future<void> _restart(
   WidgetTester tester,
   IntegratedCatalog? catalog,
-  _PlaytestStorage storage,
-) async {
+  _PlaytestStorage storage, {
+  GoRouter? router,
+}) async {
   await tester.pumpWidget(const SizedBox.shrink());
   await tester.pumpAndSettle();
-  await _launch(tester, catalog, storage);
+  await _launch(tester, catalog, storage, router: router);
 }
 
 class _PlaytestStorage {

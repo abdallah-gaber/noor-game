@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import '../content/curriculum.dart';
 import '../content/packs/catalog.dart';
+import 'world_explorer.dart';
 import 'worship_adventure_map.dart';
 import 'wudu_challenge.dart';
 import 'wudu_discovery.dart';
@@ -23,17 +24,19 @@ GoRouter createAdventurePlaytestRouter({required IntegratedCatalog? catalog}) {
     overridePlatformDefaultLocation: true,
     onException: (_, _, router) => router.go('/'),
     routes: [
-      if (discovery != null)
-        ...wuduAdventureRoutes(discovery, playtest: true)
-      else
-        GoRoute(
-          path: '/',
-          builder: (_, _) => const Scaffold(
-            body: SafeArea(
-              child: Center(child: Text('مغامرة الوضوء غير متاحة الآن.')),
-            ),
-          ),
-        ),
+      GoRoute(
+        path: '/',
+        builder: (context, _) => discovery == null
+            ? const Scaffold(
+                body: SafeArea(
+                  child: Center(child: Text('مغامرة الوضوء غير متاحة الآن.')),
+                ),
+              )
+            : WorldExplorer(onWorship: () => context.go('/worship')),
+        routes: discovery == null
+            ? []
+            : wuduAdventureRoutes(discovery, playtest: true),
+      ),
     ],
   );
 }
@@ -42,32 +45,23 @@ List<GoRoute> wuduAdventureRoutes(
   WuduDiscovery discovery, {
   required bool playtest,
 }) {
-  final mapPath = playtest ? '/' : worshipMapPath;
-  final discoveryPath = playtest ? '/w06' : '/preview/adventure/w06';
+  final mapPath = playtest ? '/worship' : worshipMapPath;
+  final discoveryPath = playtest ? '$mapPath/w06' : '/preview/adventure/w06';
   final challengePath = '$discoveryPath/challenge';
-  final treasurePath = playtest ? '/treasures' : worshipTreasuresPath;
-  String routePath(String location) =>
-      playtest ? location : location.substring('/preview/'.length);
+  final treasurePath = playtest ? '$mapPath/treasures' : worshipTreasuresPath;
+  String missionRoutePath(String location) =>
+      location.substring(playtest ? mapPath.length + 1 : '/preview/'.length);
 
-  return [
+  final missionRoutes = [
     GoRoute(
-      path: routePath(mapPath),
-      builder: (context, _) => WorshipAdventureMap(
-        onExit: playtest ? null : () => context.go('/preview'),
-        onTreasures: () => context.go(treasurePath),
-        onDiscovery: () => context.go(discoveryPath),
-        onChallenge: () => context.go(challengePath, extra: true),
-      ),
-    ),
-    GoRoute(
-      path: routePath(treasurePath),
+      path: missionRoutePath(treasurePath),
       builder: (context, _) => WuduTreasures(
         waterReminder: discovery.waterReminder,
         onExit: () => context.go(mapPath),
       ),
     ),
     GoRoute(
-      path: routePath(discoveryPath),
+      path: missionRoutePath(discoveryPath),
       builder: (context, _) => WuduPreview(
         discovery: discovery,
         onExit: () => context.go(mapPath),
@@ -75,7 +69,7 @@ List<GoRoute> wuduAdventureRoutes(
       ),
     ),
     GoRoute(
-      path: routePath(challengePath),
+      path: missionRoutePath(challengePath),
       builder: (context, state) => WuduChallenge(
         discovery: discovery,
         onExit: () => context.go(mapPath),
@@ -83,5 +77,19 @@ List<GoRoute> wuduAdventureRoutes(
         replayCompletedOnEntry: state.extra == true,
       ),
     ),
+  ];
+  return [
+    GoRoute(
+      path: mapPath.substring((playtest ? '/' : '/preview/').length),
+      builder: (context, _) => WorshipAdventureMap(
+        onExit: () => context.go(playtest ? '/' : '/preview'),
+        exitLabel: playtest ? 'إلى خريطة العوالم' : 'العودة إلى المعاينة',
+        onTreasures: () => context.go(treasurePath),
+        onDiscovery: () => context.go(discoveryPath),
+        onChallenge: () => context.go(challengePath, extra: true),
+      ),
+      routes: playtest ? missionRoutes : [],
+    ),
+    if (!playtest) ...missionRoutes,
   ];
 }

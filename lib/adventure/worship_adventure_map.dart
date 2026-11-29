@@ -22,9 +22,11 @@ class WorshipAdventureMap extends ConsumerStatefulWidget {
     required this.onDiscovery,
     required this.onChallenge,
     required this.onTreasures,
+    this.exitLabel = 'العودة إلى المعاينة',
   });
 
   final VoidCallback? onExit;
+  final String exitLabel;
   final VoidCallback onDiscovery;
   final VoidCallback onChallenge;
   final VoidCallback onTreasures;
@@ -223,9 +225,9 @@ class _WorshipAdventureMapState extends ConsumerState<WorshipAdventureMap> {
           top: 13,
           start: 13,
           child: widget.onExit == null
-              ? const _AdventureSound()
+              ? const AdventureSoundButton()
               : IconButton.filled(
-                  tooltip: 'العودة إلى المعاينة',
+                  tooltip: widget.exitLabel,
                   style: _mapButtonStyle,
                   onPressed: widget.onExit,
                   icon: const BackButtonIcon(),
@@ -283,8 +285,8 @@ final _mapButtonStyle = IconButton.styleFrom(
   backgroundColor: const Color(0xFF365C4D),
 );
 
-class _AdventureSound extends ConsumerWidget {
-  const _AdventureSound();
+class AdventureSoundButton extends ConsumerWidget {
+  const AdventureSoundButton({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
