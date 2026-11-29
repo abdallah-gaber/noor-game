@@ -1,23 +1,56 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../content/curriculum.dart';
 import '../home/noor_lantern.dart';
+import '../progress/lesson_progress.dart';
+import '../progress/progress_store.dart';
+import '../progress/reward_store.dart';
 import 'local_world_art.dart';
+import 's11_content.dart';
 
 const _parchment = Color(0xFFFFE9BC);
 const _unavailable = 'غير متاح بعد';
 const _back = 'إلى خريطة العوالم';
 
-class LocalWorldMap extends StatelessWidget {
-  const LocalWorldMap({super.key, required this.world, required this.onExit});
+class LocalWorldMap extends ConsumerWidget {
+  const LocalWorldMap({
+    super.key,
+    required this.world,
+    required this.onExit,
+    this.onStoryReview,
+  });
 
   final WorldId world;
   final VoidCallback onExit;
+  final VoidCallback? onStoryReview;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    String? storyStatus;
+    if (onStoryReview != null) {
+      const mission = S11Content.progressId;
+      final completed =
+          ref
+              .watch(progressProvider(ProgressScope.preview))
+              .asData
+              ?.value
+              .records[mission]
+              ?.completed ==
+          true;
+      final rewards = completed
+          ? ref.watch(previewRewardsProvider).asData?.value
+          : null;
+      storyStatus = !completed
+          ? 'مراجعة البالغين'
+          : rewards?.independentCompletions.contains(mission) == true
+          ? 'أكملتها بنفسك'
+          : rewards?.starsByLesson.containsKey(mission) == true
+          ? 'أكملتها مع نور'
+          : 'اكتملت المهمة';
+    }
     final (ink, landmarks) = switch (world) {
       WorldId.iman => (
         const Color(0xFF184A56),
@@ -183,6 +216,13 @@ class LocalWorldMap extends StatelessWidget {
                                       landmark: entry,
                                       ink: ink,
                                       artWidth: artWidth,
+                                      onStory: entry.$1 == LocalLandmark.oasis
+                                          ? onStoryReview
+                                          : null,
+                                      storyStatus:
+                                          entry.$1 == LocalLandmark.oasis
+                                          ? storyStatus
+                                          : null,
                                     ),
                                   ),
                               ],
@@ -207,11 +247,15 @@ class _LandmarkSign extends StatelessWidget {
     required this.landmark,
     required this.ink,
     required this.artWidth,
+    required this.onStory,
+    required this.storyStatus,
   });
 
   final (LocalLandmark, String, String) landmark;
   final Color ink;
   final double artWidth;
+  final VoidCallback? onStory;
+  final String? storyStatus;
 
   @override
   Widget build(BuildContext context) {
@@ -250,12 +294,13 @@ class _LandmarkSign extends StatelessWidget {
       ),
     );
 
+    final onTap = onStory ?? inspect;
     return Semantics(
       button: true,
       label: label,
-      value: _unavailable,
-      hint: 'اعرض وصف المكان',
-      onTap: inspect,
+      value: storyStatus ?? _unavailable,
+      hint: onStory == null ? 'اعرض وصف المكان' : 'افتح مراجعة البالغين',
+      onTap: onTap,
       child: Material(
         type: MaterialType.transparency,
         child: InkWell(
@@ -263,7 +308,7 @@ class _LandmarkSign extends StatelessWidget {
           borderRadius: BorderRadius.circular(20),
           focusColor: const Color(0xA0FFF1B8),
           highlightColor: const Color(0x60FFF1B8),
-          onTap: inspect,
+          onTap: onTap,
           child: ExcludeSemantics(
             child: Column(
               children: [
@@ -300,14 +345,16 @@ class _LandmarkSign extends StatelessWidget {
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(
-                            Icons.lock_outline_rounded,
+                            onStory == null
+                                ? Icons.lock_outline_rounded
+                                : Icons.visibility_outlined,
                             size: 13,
                             color: ink,
                           ),
                           const SizedBox(width: 4),
                           Flexible(
                             child: Text(
-                              _unavailable,
+                              storyStatus ?? _unavailable,
                               textAlign: TextAlign.center,
                               style: TextStyle(
                                 color: ink,

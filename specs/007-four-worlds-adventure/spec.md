@@ -22,3 +22,9 @@ Extend Noor's accepted storybook adventure across Faith, Worship, Seerah and Exe
 - Save assisted and independent results and replay using existing adventure stores, keys scoped to W05, and the existing reward rules.
 - Keep the prototype in a separately installed adult-review build behind adult confirmation. Child adventure access requires separate approval of the exact presentation. Preserve the ordinary adventure and production routes.
 - Prepare exact presentation review items and a private queue for nine pending candidates using the existing corrected curriculum handoff, with the five priority lessons first.
+
+## 007-04 acceptance
+
+- Open S11 from the Seerah oasis in the adult-review build. Reveal the exact three knowledge fragments through unordered interaction with illustrated, explicitly fictional scenery. Use symbols without depicting historical people or implying a historical itinerary.
+- Use the exact S11.E01 matching activity for a separate assessment of K1 and K2. Support tap and drag, accessible feedback, saved rounds, assisted and independent results, replay, earned rewards and map completion.
+- Keep P10 as a separate design checkpoint because the approved lesson has no matching definition. Keep the S11 and W05 presentation requests alongside each other for the consolidated private review.

@@ -11,4 +11,8 @@
 | 007-07 · Mission Expansion | Target 12–16 missions across the four worlds, subject to content approval. |
 | 007-08 · Integrated Adventure Delivery | Verify the connected playtest across content, progress, accessibility and devices. |
 
-007-01 and 007-02 have owner acceptance. 007-03 develops W05 Discovery & Sorting and prepares the private content review queue. Later checkpoints require their own acceptance checks and applicable scientific review.
+007-01 and 007-02 have owner acceptance. 007-03 has engineering acceptance and W05 remains in scientific review. 007-04 builds the S11 Story Journey. P10 requires a separate assessment design checkpoint. Later checkpoints require their own acceptance checks and applicable scientific review.
+
+### Separate follow-up · P10 at the Exemplars library
+
+Design a story assessment around the exact P10 knowledge records and its approved recognition and recall variants. P10 has no approved matching activity. A scene-based alternative needs its own assessment design and presentation review. Any newly authored matching activity needs exact-record approval before use.

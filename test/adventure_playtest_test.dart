@@ -8,6 +8,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:noor/adventure/adventure_routes.dart';
 import 'package:noor/adventure/local_world_map.dart';
+import 'package:noor/adventure/s11_content.dart';
+import 'package:noor/adventure/s11_journey.dart';
 import 'package:noor/adventure/w05_content.dart';
 import 'package:noor/adventure/w05_mission.dart';
 import 'package:noor/adventure/world_explorer.dart';
@@ -83,6 +85,7 @@ void main() {
       '/adult-review',
       '/worlds/ibadah',
       '/worship/w05',
+      '/seerah/s11',
     ]) {
       router.go(path);
       await tester.pumpAndSettle();
@@ -100,6 +103,7 @@ void main() {
     for (final path in [
       '/worship',
       '/worship/w05',
+      '/seerah/s11',
       '/iman',
       '/seerah',
       '/exemplars',
@@ -272,7 +276,9 @@ void main() {
 
     // A separately valid revision of an approved record still needs review
     // for this exact illustrated binding.
-    final changed = (await tester.runAsync(() => _changedW05Catalog(catalog)))!;
+    final changed = (await tester.runAsync(
+      () => _changedCatalog(catalog, 'ibadah', 'W05.K1'),
+    ))!;
     expect(W05Content.fromApproved(changed), isNull);
     final changedRouter = await _restart(
       tester,
@@ -401,6 +407,168 @@ void main() {
       expect(storage.games.sessions, hasLength(2));
       expect(storage.progress.value.records.keys, [W05Content.progressId]);
       expect(storage.progress.approved.records, isEmpty);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('S11 needs adult confirmation and the exact story foundation', (
+    tester,
+  ) async {
+    final storage = _PlaytestStorage(
+      mission: S11Content.progressId,
+      world: WorldId.seerah,
+    );
+    final router = await _launch(tester, catalog, storage, adultReview: true);
+    router.go('/seerah/s11');
+    await tester.pumpAndSettle();
+    expect(find.byType(AdultReviewScreen), findsOneWidget);
+    expect(find.byType(S11Journey), findsNothing);
+    expect(storage.games.sessions, isEmpty);
+    await _tap(tester, _adultConfirmation);
+    await _tap(tester, find.bySemanticsLabel(WorldId.exemplars.title));
+    await _tap(tester, find.bySemanticsLabel('المكتبة'));
+    expect(find.text('المهمّة غير متاحة بعد.'), findsOneWidget);
+
+    final changed = (await tester.runAsync(
+      () => _changedCatalog(catalog, 'seerah', 'S11.K3'),
+    ))!;
+    expect(S11Content.fromApproved(changed), isNull);
+    final changedRouter = await _restart(
+      tester,
+      changed,
+      storage,
+      adultReview: true,
+    );
+    await _tap(tester, _adultConfirmation);
+    await _tap(tester, find.bySemanticsLabel(WorldId.seerah.title));
+    await _tap(tester, find.bySemanticsLabel('عين الماء'));
+    expect(find.text('المهمّة غير متاحة بعد.'), findsOneWidget);
+    changedRouter.go('/seerah/s11');
+    await tester.pumpAndSettle();
+    expect(find.byType(S11Journey), findsNothing);
+    expect(storage.progress.value.records, isEmpty);
+  });
+
+  testWidgets(
+    'S11 discovers in any order and restores assisted and independent rounds',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1024, 640);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      final storage = _PlaytestStorage(
+        mission: S11Content.progressId,
+        world: WorldId.seerah,
+      );
+      final content = S11Content.fromApproved(catalog)!;
+      final definition = content.matching;
+      final start = find.widgetWithText(FilledButton, 'صِل المعاني');
+      final check = find.widgetWithText(FilledButton, 'تحقّق');
+      final targets = definition.targets
+          .map((item) => find.bySemanticsLabel(item.label))
+          .toList();
+      final strips = definition.items
+          .map((item) => find.bySemanticsLabel(item.label))
+          .toList();
+
+      Future<void> enter() async {
+        await _tap(tester, _adultConfirmation);
+        await _tap(tester, find.bySemanticsLabel(WorldId.seerah.title));
+        await _tap(tester, find.bySemanticsLabel('عين الماء'));
+        expect(find.byType(S11Journey), findsOneWidget);
+        expect(find.textContaining('مشهد تخيّلي'), findsOneWidget);
+      }
+
+      Future<void> discover() async {
+        const labels = ['لوح الدرب', 'الباب المفتوح', 'حلقتا الوصل'];
+        for (final i in [2, 0, 1]) {
+          final object = find.bySemanticsLabel(labels[i]);
+          expect(tester.getSize(object).shortestSide, greaterThanOrEqualTo(48));
+          await _tap(tester, object);
+          expect(find.text(content.fragments[i]), findsOneWidget);
+        }
+        await _tap(tester, start);
+      }
+
+      Future<void> connect(Finder strip, Finder target) async {
+        await _tap(tester, strip);
+        await _tap(tester, target);
+      }
+
+      await _launch(tester, catalog, storage, adultReview: true);
+      await enter();
+      expect(start, findsNothing);
+      expect(storage.games.sessions, isEmpty);
+      await discover();
+      expect(find.text(definition.prompt), findsOneWidget);
+      expect(tester.widget<FilledButton>(check).onPressed, isNull);
+      await connect(strips[1], targets[0]);
+      await connect(strips[0], targets[1]);
+      await _tap(tester, check);
+      final first = storage.games.current;
+      expect(first.feedback?.correct, isFalse);
+      expect(first.feedback?.assisted, isFalse);
+      expect(first.feedback?.knowledgeIds, ['S11.K1', 'S11.K2']);
+
+      await _restart(tester, catalog, storage, adultReview: true);
+      await enter();
+      await discover();
+      expect(storage.games.current.id, first.id);
+      expect(storage.games.current.optionOrder, first.optionOrder);
+      await _tap(tester, find.text('جرّب مجددًا'));
+      await connect(strips[1], targets[0]);
+      await connect(strips[0], targets[1]);
+      await _tap(tester, check);
+      await _tap(tester, find.text('جرّب مجددًا'));
+      expect(storage.games.current.assistedOrder, definition.correctOrder);
+      await connect(strips[1], targets[0]);
+      expect(find.text('ابحث عن الرقعة المضيئة.'), findsOneWidget);
+      await _dragBetween(tester, strips[0], targets[0]);
+      await connect(strips[1], targets[1]);
+      await _tap(tester, check);
+      expect(storage.games.current.feedback?.assisted, isTrue);
+      expect(storage.progress.value.records, isEmpty);
+      await _tap(tester, find.text('إنهاء التحدّي'));
+      expect(storage.games.rewards().xp, 10);
+      expect(storage.games.rewards().independentCompletions, isEmpty);
+      await _tap(tester, find.text('إلى الخريطة'));
+      expect(find.text('أكملتها مع نور'), findsOneWidget);
+
+      tester.view.physicalSize = const Size(390, 844);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      await tester.pumpAndSettle();
+      await _tap(tester, find.bySemanticsLabel('عين الماء'));
+      await _tap(tester, start);
+      expect(find.text('وصلتها مع نور!'), findsOneWidget);
+      await _tap(tester, find.text('أعد التحدّي'));
+      expect(storage.games.current.id, isNot(first.id));
+      expect(
+        find.descendant(
+          of: find.byType(NoorReaction),
+          matching: find.byType(AnimatedBuilder),
+        ),
+        findsNothing,
+      );
+      await connect(strips[0], targets[0]);
+      await connect(strips[1], targets[1]);
+      await _tap(tester, check);
+      expect(storage.games.current.feedback?.assisted, isFalse);
+      await _tap(tester, find.text('إنهاء التحدّي'));
+      expect(storage.games.rewards().independentCompletions, {
+        S11Content.progressId,
+      });
+      expect(storage.games.rewards().xp, 10);
+      expect(storage.games.sessions, hasLength(2));
+      expect(storage.progress.value.records.keys, [S11Content.progressId]);
+      expect(storage.progress.approved.records, isEmpty);
+      await _tap(tester, find.text('إلى الخريطة'));
+      expect(find.text('أكملتها بنفسك'), findsOneWidget);
       expect(tester.takeException(), isNull);
     },
   );
@@ -564,13 +732,17 @@ Future<void> _dragBetween(WidgetTester tester, Finder from, Finder to) async {
   await tester.pumpAndSettle();
 }
 
-Future<IntegratedCatalog> _changedW05Catalog(IntegratedCatalog catalog) async {
+Future<IntegratedCatalog> _changedCatalog(
+  IntegratedCatalog catalog,
+  String pack,
+  String recordId,
+) async {
   const base = 'assets/curriculum';
   final document = jsonDecode(
-    await rootBundle.loadString('$base/packs/starter.ibadah.json'),
+    await rootBundle.loadString('$base/packs/starter.$pack.json'),
   ) as Map<String, dynamic>;
   final knowledge = (document['records'] as List).singleWhere(
-    (row) => row['id'] == 'W05.K1',
+    (row) => row['id'] == recordId,
   );
   knowledge['revision'] = '2';
   final changed = PackDocument.decode(jsonEncode(document));
@@ -578,9 +750,9 @@ Future<IntegratedCatalog> _changedW05Catalog(IntegratedCatalog catalog) async {
     await rootBundle.loadString('$base/approvals.json'),
   ) as Map<String, dynamic>;
   final approval = (ledger['approvals'] as List).singleWhere(
-    (row) => row['recordId'] == 'W05.K1',
+    (row) => row['recordId'] == recordId,
   );
-  approval['digest'] = changed.records['W05.K1']!.digest;
+  approval['digest'] = changed.records[recordId]!.digest;
   return const CatalogIngestor().activate([
     for (final pack in catalog.packs.values)
       pack.id == changed.id ? changed : pack,
@@ -654,15 +826,20 @@ Future<GoRouter> _restart(
 }
 
 class _PlaytestStorage {
-  _PlaytestStorage({this.mission = wuduMissionProgressId});
+  _PlaytestStorage({
+    this.mission = wuduMissionProgressId,
+    this.world = WorldId.ibadah,
+  });
+  final WorldId world;
   final String mission;
   final progress = MemoryProgressStore();
   final settings = _PlaytestSettings();
-  late final games = _PlaytestRounds(progress, mission);
+  late final games = _PlaytestRounds(progress, mission, world);
 }
 
 class _PlaytestRounds implements GameStore {
-  _PlaytestRounds(this.progress, this.mission);
+  _PlaytestRounds(this.progress, this.mission, this.expectedWorld);
+  final WorldId expectedWorld;
   final String mission;
   final MemoryProgressStore progress;
   final sessions = <String, String>{};
@@ -696,7 +873,7 @@ class _PlaytestRounds implements GameStore {
   ) async {
     expect(
       (scope, world, lessonId),
-      (ProgressScope.preview, WorldId.ibadah, mission),
+      (ProgressScope.preview, expectedWorld, mission),
     );
     expect(session.revision, current.revision + 1);
     sessions[session.id] = session.encode();

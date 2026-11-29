@@ -449,15 +449,15 @@
           "title": "Discovery & Sorting",
           "status": "review",
           "evidence": ["docs/qa/spec-007/007-03.md"],
-          "note": "W05 discovery and sorting verified in the isolated adult-review app. The exact presentation awaits owner review. The nine-candidate queue stays private.",
+          "note": "Owner accepted the W05 engineering implementation. Scientific review remains pending and W05 stays adult-review only.",
           "priority": "P0"
         },
         {
           "id": "007-04",
           "title": "Story Journey",
-          "status": "todo",
-          "evidence": [],
-          "note": "Story-led mission format.",
+          "status": "review",
+          "evidence": ["docs/qa/spec-007/007-04.md"],
+          "note": "S11 Story Journey verified in the adult-review app. Exact presentation queued with W05. P10 needs a separate assessment design.",
           "priority": "P0"
         },
         {

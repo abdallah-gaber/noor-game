@@ -2,6 +2,7 @@
 
 from hashlib import sha256
 import json
+from subprocess import check_output
 
 from curriculum_review_patch import load_review_handoff
 from generate_curriculum_review import OUTPUT, ROOT, source_key, text
@@ -19,14 +20,14 @@ CANDIDATES = {
     "P12": "Resolve the open cited-attribution gate and review affected classifications.",
 }
 
-PRESENTATION = {
+W05_PRESENTATION = {
     "W05-VIS-01": "Discovery medallions and effects. Check the face and forearm splash, the head wipe and the foot splash against K1–K3 and E01. Check that the illustrative marks demonstrate the distinction without implying a required gesture, pattern or order.",
     "W05-VIS-02": "Arm and foot boundary labels and gold markers. Check their position on both reliefs against K2, K3, Q04 and Q10, including whether a single representative limb and the simplified anatomy could mislead.",
     "W05-INT-01": "Guided placement and feedback. Review the tool icons and Arabic cues, wrong-tool feedback, the verbatim K1–K3 reveals and the transition after all four objects. Check that the free exploration order is understood as a game mechanic.",
     "W05-INT-02": "Independent and assisted sorting presentation. Review the head relief versus the grouped face, arms and feet; the wash/wipe tools; tap and drag equivalence; the E01 wording and answer display; and the assistance cues after two retries. The underlying E01 definition is reused exactly.",
 }
 
-FILES = (
+W05_FILES = (
     "lib/adventure/adventure_routes.dart",
     "lib/adventure/w05_content.dart",
     "lib/adventure/w05_mission.dart",
@@ -39,6 +40,27 @@ FILES = (
     "lib/home/noor_lantern.dart",
     "lib/challenges/game_session.dart",
 )
+
+S11_PRESENTATION = {
+    "S11-VIS-01": "Review the fictional oasis, decorative trail, path tablet, open doorway and linked rings. Confirm that these read as teaching symbols and imply no historical location, route, artifact, depiction of people, or sequence.",
+    "S11-NAR-01": "Review each object-to-fragment association against the verbatim K1–K3 text. Confirm that the Arabic cues and unrestricted order convey exploration without adding historical claims. K3 is discovery only.",
+    "S11-INT-01": "Review the exact E01 prompt, matching pairs and explanation, their board presentation, drag and tap placement, retry language, and the illuminated assist after two missed submissions. Confirm the assessment covers K1 and K2.",
+}
+
+S11_FILES = (
+    "lib/adventure/adventure_routes.dart",
+    "lib/adventure/local_world_map.dart",
+    "lib/adventure/local_world_art.dart",
+    "lib/adventure/s11_content.dart",
+    "lib/adventure/s11_journey.dart",
+    "lib/adventure/s11_oasis_art.dart",
+    "lib/adventure/world_explorer_art.dart",
+    "lib/home/noor_lantern.dart",
+    "lib/challenges/game_session.dart",
+)
+
+# Preserve the accepted engineering checkpoint's exact W05 evidence.
+W05_COMMIT = "5d9159c39767ccd538d6fe9cb8911c72ede86be4"
 
 
 def fingerprint(path):
@@ -98,38 +120,59 @@ def candidate_queue(handoff, ledger):
     return "".join(rows)
 
 
-def main():
-    handoff, _ = load_review_handoff()
-    if not (OUTPUT / "index.html").is_file():
-        raise SystemExit("Run python3 scripts/generate_curriculum_review.py first.")
-    ledger = json.loads((ROOT / "assets/curriculum/approvals.json").read_text())
-    bound = {"W05", "W05.K1", "W05.K2", "W05.K3", "W05.Q04", "W05.Q10", "W05.E01"}
+def presentation(target, ledger, mission, bound, items, paths, build, commit=None):
     approvals = {
         row["recordId"]: row["digest"]
         for row in ledger["approvals"] if row["recordId"] in bound
     }
     if approvals.keys() != bound:
-        raise ValueError("Missing one or more trusted W05 record digests")
-    target = OUTPUT / "spec-007"
-    target.mkdir(exist_ok=True)
+        raise ValueError(f"Missing one or more trusted {mission} record digests")
     captures = {
         path.name: fingerprint(path)
-        for path in sorted(target.glob("w05-*.png"))
+        for path in sorted(target.glob(f"{mission.lower()}-*.png"))
+    }
+    implementation = {
+        name: sha256(check_output(["git", "show", f"{commit}:{name}"], cwd=ROOT)).hexdigest()
+        if commit else fingerprint(ROOT / name)
+        for name in paths
     }
     manifest = {
         "status": "pendingOwnerApproval",
         "trustedFoundationDigests": approvals,
-        "pendingItems": PRESENTATION,
-        "implementationSha256": {name: fingerprint(ROOT / name) for name in FILES},
+        "pendingItems": items,
+        "implementationSha256": implementation,
         "captureSha256": captures,
     }
-    apk = ROOT / "build/playtest/noor-adventure-adult-review-0.2.0-build4.apk"
+    apk = ROOT / f"build/playtest/noor-adventure-adult-review-0.2.0-build{build}.apk"
     if apk.is_file():
         manifest["adultReviewApkSha256"] = fingerprint(apk)
-    request = target / "w05-presentation-request.json"
+    request = target / f"{mission.lower()}-presentation-request.json"
     request.write_text(json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    items = "".join(f"<li><b>{text(key)}</b> {text(value)}</li>" for key, value in PRESENTATION.items())
+    details = "".join(f"<li><b>{text(key)}</b> {text(value)}</li>" for key, value in items.items())
     images = " · ".join(f'<a href="{text(name)}">{text(name)}</a>' for name in captures)
+    return f"""<section><h2>{mission} presentation awaiting owner approval</h2>
+<p>Review the exact prototype referenced below. Record each decision against the request digest.</p>
+<p><a href="{request.name}">Exact review request</a><br>
+SHA-256 <code>{fingerprint(request)}</code></p>
+<p>{images}</p><ol>{details}</ol></section>"""
+
+
+def main():
+    handoff, _ = load_review_handoff()
+    if not (OUTPUT / "index.html").is_file():
+        raise SystemExit("Run python3 scripts/generate_curriculum_review.py first.")
+    ledger = json.loads((ROOT / "assets/curriculum/approvals.json").read_text())
+    target = OUTPUT / "spec-007"
+    target.mkdir(exist_ok=True)
+    w05 = presentation(
+        target, ledger, "W05",
+        {"W05", "W05.K1", "W05.K2", "W05.K3", "W05.Q04", "W05.Q10", "W05.E01"},
+        W05_PRESENTATION, W05_FILES, 4, commit=W05_COMMIT,
+    )
+    s11 = presentation(
+        target, ledger, "S11", {"S11", "S11.K1", "S11.K2", "S11.K3", "S11.E01"},
+        S11_PRESENTATION, S11_FILES, 5,
+    )
     queue = candidate_queue(handoff, ledger)
     (target / "index.html").write_text(f"""<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -139,14 +182,11 @@ body{{font:16px/1.55 system-ui,sans-serif;max-width:940px;margin:auto;padding:1.
 section{{background:#fff;border:1px solid #d7c7a8;border-radius:12px;padding:1rem;margin-block:1rem}}
 a{{color:#185a49}} li{{margin-block:.55rem}} h3{{margin-block:1rem .3rem}} code{{overflow-wrap:anywhere}}
 </style>
-<h1>Noor · Private discovery and sorting review</h1>
+<h1>Noor · Private SPEC-007 presentation review</h1>
 <p><a href="../index.html">Private curriculum review</a></p>
-<section><h2>W05 presentation awaiting owner approval</h2>
-<p>Review the exact prototype revision referenced below. The seven baseline records already have trusted approvals.
-Record the owner decision for each of the four pending items against the request digest. Any changes require a new request.</p>
-<p><a href="w05-presentation-request.json">Exact review request</a><br>
-SHA-256 <code>{fingerprint(request)}</code></p>
-<p>{images}</p><ol>{items}</ol></section>
+<p>Queue for the consolidated owner review after the upcoming gameplay checkpoints. W05 has engineering acceptance and remains pending for scientific approval.</p>
+{w05}
+{s11}
 <section><h2>Pending mission candidates</h2>
 <p>The first five are the priority queue. This triage links existing evidence and corrections. Scientific review and final
 exact-hash approval are pending for any selected records.</p>

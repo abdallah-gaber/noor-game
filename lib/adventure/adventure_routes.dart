@@ -5,6 +5,8 @@ import '../content/curriculum.dart';
 import '../content/packs/catalog.dart';
 import '../home/adult_review_screen.dart';
 import 'local_world_map.dart';
+import 's11_content.dart';
+import 's11_journey.dart';
 import 'w05_content.dart';
 import 'w05_mission.dart';
 import 'world_explorer.dart';
@@ -29,6 +31,9 @@ GoRouter createAdventurePlaytestRouter({
   final parts = !adultReview || catalog == null || discovery == null
       ? null
       : W05Content.fromApproved(catalog);
+  final story = !adultReview || catalog == null || discovery == null
+      ? null
+      : S11Content.fromApproved(catalog);
   var adultConfirmed = false;
   return GoRouter(
     initialLocation: adultReview ? '/adult-review' : '/',
@@ -84,11 +89,24 @@ GoRouter createAdventurePlaytestRouter({
                   final map = LocalWorldMap(
                     world: world,
                     onExit: () => context.go('/'),
+                    onStoryReview: world == WorldId.seerah && story != null
+                        ? () => context.go('/seerah/s11')
+                        : null,
                   );
                   return MediaQuery.disableAnimationsOf(context)
                       ? NoTransitionPage(key: state.pageKey, child: map)
                       : MaterialPage(key: state.pageKey, child: map);
                 },
+                routes: [
+                  if (world == WorldId.seerah && story != null)
+                    GoRoute(
+                      path: 's11',
+                      builder: (context, _) => S11Journey(
+                        content: story,
+                        onExit: () => context.go('/seerah'),
+                      ),
+                    ),
+                ],
               ),
           ],
         ],

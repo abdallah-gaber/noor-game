@@ -20,7 +20,7 @@ require(adventurePlaytest == adventureEntrypoint && adventurePlaytest == (advent
 }
 
 val adventureAdultReview = providers.gradleProperty("noorAdventureAdultReview").orNull == "true"
-val adultAdventureMarker = Base64.getEncoder().encodeToString("NOOR_W05_ADULT_REVIEW=true".toByteArray())
+val adultAdventureMarker = Base64.getEncoder().encodeToString("NOOR_ADVENTURE_ADULT_REVIEW=true".toByteArray())
 require(adventureAdultReview == (adultAdventureMarker in defines) && (!adventureAdultReview || adventurePlaytest)) {
     "Build the separate Noor adult prototype with scripts/build_adventure_playtest.sh --adult-review."
 }

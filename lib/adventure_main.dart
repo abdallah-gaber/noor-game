@@ -14,7 +14,7 @@ Future<void> main() async {
       enabled && kReleaseMode && defaultTargetPlatform == TargetPlatform.android
       ? await loadBundledCatalog(rootBundle)
       : null;
-  const reviewBuild = bool.fromEnvironment('NOOR_W05_ADULT_REVIEW');
+  const reviewBuild = bool.fromEnvironment('NOOR_ADVENTURE_ADULT_REVIEW');
   final adultReview =
       reviewBuild &&
       enabled &&
